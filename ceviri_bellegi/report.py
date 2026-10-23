@@ -63,8 +63,11 @@ def _scale_chart(rows: list[dict], path: Path) -> None:
         axes[1].plot(sizes, [100 * float(r[threshold_col]) for _, r in series], marker="o", label=_short(spec))
     axes[0].set_ylabel("chrF (1. öneri)")
     axes[1].set_ylabel(f"Sorgu oranı (%), {threshold_col.replace('bulanik_eslesme', 'bulanık eşleşme ')}")
+    all_sizes = sorted({int(r["bellek"]) for r in rows})
     for ax in axes:
         ax.set_xscale("log")
+        ax.set_xticks(all_sizes, [f"{round(size / 1000)} bin" for size in all_sizes])
+        ax.minorticks_off()
         ax.set_xlabel("Bellek boyutu (çift)")
         ax.grid(alpha=0.3)
     axes[0].legend(fontsize=8)

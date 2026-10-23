@@ -44,6 +44,15 @@ Aynı 1.000 test tümcesi; her bellek bir sonrakinin ilk kayıtlarıdır.
 | bm25 | 200000 | 19.79 | 27.45 | 0.442 | 0.076 | 15.9 |
 | bm25 | 386970 | 21.42 | 29.12 | 0.463 | 0.095 | 31.8 |
 | char_tfidf | 20000 | 15.52 | 22.78 | 0.408 | 0.034 | 4.3 |
+| char_tfidf | 50000 | 16.26 | 23.99 | 0.425 | 0.052 | 13.1 |
+| char_tfidf | 100000 | 17.08 | 24.92 | 0.443 | 0.066 | 28.1 |
+| char_tfidf | 200000 | 18.17 | 25.97 | 0.468 | 0.099 | 60.6 |
+| char_tfidf | 386970 | 19.42 | 27.31 | 0.477 | 0.119 | 124.5 |
+| dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | 20000 | 15.44 | 21.63 | 0.35 | 0.015 | 0.4 |
+| dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | 50000 | 16.7 | 23.22 | 0.367 | 0.025 | 0.9 |
+| dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | 100000 | 17.86 | 24.48 | 0.385 | 0.048 | 1.4 |
+| dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | 200000 | 18.94 | 25.7 | 0.403 | 0.075 | 3.5 |
+| dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | 386970 | 20.05 | 27.7 | 0.425 | 0.096 | 6.2 |
 
 ![Bellek boyutu](tm_scale.png)
 

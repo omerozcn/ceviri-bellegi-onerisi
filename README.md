@@ -130,10 +130,33 @@ data/, artifacts/ indirilen veri, vektör önbelleği, tahminler, hata örnekler
 | MiniLM (çok dilli) | 15,44 | 21,63 | 0,350 | %1,5 |
 | LaBSE | **16,68** | 23,02 | 0,377 | %1,8 |
 
+**Deney 2b – bellek boyutunun etkisi** (aynı 1.000 test tümcesi, iç içe büyüyen bellek; chrF, 1. öneri)
+
+| Yöntem | 20 bin | 50 bin | 100 bin | 200 bin | 387 bin (tümü) |
+|---|---|---|---|---|---|
+| Rastgele | 11,09 | 11,19 | 11,23 | 10,90 | 11,05 |
+| BM25 | 16,79 | 17,81 | 18,90 | 19,79 | **21,42** |
+| Karakter TF-IDF | 15,52 | 16,26 | 17,08 | 18,17 | 19,42 |
+| MiniLM (çok dilli) | 15,44 | 16,70 | 17,86 | 18,94 | 20,05 |
+
+Tüm bellekte sorguların %9,5–11,9'u için %70 üstü benzer bir tümce bulunuyor (20 binde %1,5–3,4). LaBSE bu deneyde tamamlanamadı: 387 bin tümcenin vektörleri CPU'da 1,5 saati aşıyor ve bulut ortamının 2 saatlik iş sınırına takıldı.
+
+**Deney 1 hata türleri** (LaBSE'nin ilk 5'te bulamadığı 79 sorgu; ilk etiketleme üretken bir yapay zekâ aracıyla yapıldı, proje sahibi tarafından kontrol edilecek)
+
+| Tür | Sayı | Oran |
+|---|---|---|
+| Hizalama hatası (kayıtlı çeviri başka tümceye ait) | 32 | %40,5 |
+| Yanlış dil (hedef tümce Türkçe değil) | 11 | %13,9 |
+| Kısmi hizalama (eksik ya da fazladan tümce) | 17 | %21,5 |
+| Model hatası (çeviri doğru, model başka tümce seçmiş) | 15 | %19,0 |
+| Modelin önerisi de geçerli çeviri | 4 | %5,1 |
+
 İlk gözlemler (elle inceleme tamamlanınca kesinleşecek):
 
 - Deney 1'de çok dilli vektörler sözcük tabanlı yöntemlerden çok daha iyi. LaBSE'nin ilk 5'te bulamadığı 79 sorgunun bir kısmında veride "doğru çeviri" olarak kayıtlı Türkçe tümce aslında başka bir tümcenin çevirisi (hizalama hatası); bu yüzden gerçek başarı tablodakinden yüksek olabilir.
-- Deney 2'de tüm yöntemler rastgeleden iyi ama aralarındaki fark küçük. 20.000 tümcelik rastgele bir bellekte sorguların yalnız %2–3'ü için %70 üstü benzer bir tümce var; çeviri belleğinin yararı, bellekte gerçekten yakın tümceler bulunmasına bağlı.
+- Deney 1 hatalarının yarısından fazlası (43/79) veriden kaynaklanıyor; bu sorgularda hiçbir yöntem doğru cevabı bulamaz.
+- Deney 2'de tüm yöntemler rastgeleden iyi ama aralarındaki fark küçük. Bellek büyüdükçe bütün yöntemler düzenli iyileşiyor, rastgele sıralama değişmiyor: çeviri belleğinin yararı, bellekte gerçekten yakın tümceler bulunmasına bağlı.
+- Deney 1'in tersine, aynı dildeki aramada (Deney 2) basit BM25 her bellek boyutunda MiniLM'den biraz önde.
 
 ## Veri ve lisans
 
