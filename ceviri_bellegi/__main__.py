@@ -74,6 +74,10 @@ def cmd_errors(args):
         print(f"{n} hata yazıldı: {labels}")
         print("Türler: " + ", ".join(errors.ERROR_TYPES))
     else:
+        if not labels.exists():
+            raise SystemExit(f"Etiket dosyası yok: {labels}\n"
+                             "Önce 'errors export' çalıştırıp 'tur' sütununu doldurun "
+                             "ya da etiketlenmiş dosyayı bu konuma koyun.")
         for row in errors.summarize(labels, RESULTS_DIR / "hata_turleri.csv"):
             print(f"{row['tur']:<18} {row['sayi']:>4}  {row['oran']:.1%}")
 

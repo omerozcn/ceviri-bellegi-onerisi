@@ -42,3 +42,18 @@ def test_summarize_rejects_unlabeled(tmp_path):
     export_failures(preds, labels)
     with pytest.raises(ValueError):
         summarize(labels, tmp_path / "s.csv")
+
+
+def test_reads_excel_semicolon_csv(tmp_path):
+    preds, labels = tmp_path / "p.jsonl", tmp_path / "l.csv"
+    _predictions(preds)
+    export_failures(preds, labels)
+    rows = list(csv.DictReader(open(labels, encoding="utf-8-sig")))
+    for row in rows:
+        row["tur"] = "yanlis_dil"
+    with open(labels, "w", newline="", encoding="utf-8-sig") as f:  # Türkçe Excel biçimi
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]), delimiter=";")
+        writer.writeheader()
+        writer.writerows(rows)
+    summary = {r["tur"]: r for r in summarize(labels, tmp_path / "s.csv")}
+    assert summary["yanlis_dil"]["sayi"] == 2

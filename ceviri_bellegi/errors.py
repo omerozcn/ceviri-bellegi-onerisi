@@ -22,13 +22,20 @@ ERROR_TYPES = {
 FIELDS = ["no", "sorgu", "dogru_ceviri", "dogru_sira", "oneri1", "tur", "matematik", "not", "kontrol"]
 
 
+def read_labels(path: Path) -> list[dict]:
+    """Etiket tablosunu okur. Türkçe Excel CSV'yi noktalı virgülle kaydettiği
+    için ayırıcı başlık satırından anlaşılır."""
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        header = f.readline()
+        f.seek(0)
+        delimiter = ";" if header.count(";") > header.count(",") else ","
+        return list(csv.DictReader(f, delimiter=delimiter))
+
+
 def export_failures(predictions: Path, out_csv: Path, k: int = 5) -> int:
     """İlk k'da bulunamayan sorguları etiketleme tablosuna yazar; dosyada var olan
     etiketler korunur."""
-    existing = {}
-    if out_csv.exists():
-        with open(out_csv, encoding="utf-8-sig") as f:
-            existing = {row["sorgu"]: row for row in csv.DictReader(f)}
+    existing = {row["sorgu"]: row for row in read_labels(out_csv)} if out_csv.exists() else {}
     misses = [r for r in read_jsonl(predictions) if not 0 < r["gold_rank"] <= k]
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     with open(out_csv, "w", newline="", encoding="utf-8-sig") as f:
@@ -45,8 +52,7 @@ def export_failures(predictions: Path, out_csv: Path, k: int = 5) -> int:
 
 
 def summarize(labels_csv: Path, out_csv: Path) -> list[dict]:
-    with open(labels_csv, encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
+    rows = read_labels(labels_csv)
     unknown = {r["tur"] for r in rows} - set(ERROR_TYPES)
     if unknown:
         raise ValueError(f"Etiketlenmemiş ya da bilinmeyen tür: {sorted(unknown)}")
