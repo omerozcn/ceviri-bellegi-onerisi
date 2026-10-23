@@ -67,6 +67,14 @@ python -m ceviri_bellegi report
 # Hizalama kalitesini elle incelemek için 100 rastgele çift → data/processed/elle_kontrol.csv
 python -m ceviri_bellegi sample -n 100
 
+# Deney 2'yi büyüyen bellekle tekrarla (20 bin → tüm veri, ~2 saat CPU) → results/tm_scale.csv
+python -m ceviri_bellegi scale
+
+# Deney 1 hatalarını etiketle: dışa aktar → artifacts/hata_etiketleri_*.csv içindeki "tur"
+# sütununu doldur → türleri say (results/hata_turleri.csv)
+python -m ceviri_bellegi errors export
+python -m ceviri_bellegi errors summary
+
 # Tek bir tümce için öneri
 python -m ceviri_bellegi suggest "Let's find the area of this triangle." --method dense:sentence-transformers/LaBSE
 
@@ -87,7 +95,8 @@ ceviri_bellegi/
   normalize.py    Türkçeye duyarlı küçük harf ve sözcüklere ayırma
   retrievers.py   random, BM25, karakter TF-IDF, çok dilli vektör arama
   metrics.py      Recall@k, MRR, chrF, bulanık eşleşme
-  experiments.py  Deney 1 ve Deney 2
+  experiments.py  Deney 1, Deney 2 ve bellek boyutu deneyi
+  errors.py       hata örneklerini etiketleme ve tür sayımı
   report.py       tablolar, grafikler, hata örnekleri
   __main__.py     komut satırı
 app.py            isteğe bağlı Streamlit arayüzü

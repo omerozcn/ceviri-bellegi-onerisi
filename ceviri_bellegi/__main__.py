@@ -5,8 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 
-from . import data
-from .experiments import DEFAULT_METHODS, run_tm, run_xling
+from . import data, errors
+from .experiments import DEFAULT_METHODS, run_tm, run_tm_scale, run_xling, safe_name
 from .paths import ARTIFACTS_DIR, PROCESSED_DIR, RAW_DIR, RESULTS_DIR, SRC_LANG, TGT_LANG
 from .report import build_report
 from .retrievers import build_retriever
@@ -17,17 +17,22 @@ def cmd_download(args):
     print(f"Hazır: {path}")
 
 
-def cmd_prepare(args):
+def _cleaned_pairs():
     zips = sorted(RAW_DIR.glob("*.zip"))
     if not zips:
         raise SystemExit(f"{RAW_DIR} içinde zip yok; önce 'download' komutunu çalıştırın.")
     pairs = data.read_moses_zip(zips[0], SRC_LANG, TGT_LANG)
     cleaned, stats = data.clean_pairs(pairs, SRC_LANG, TGT_LANG)
+    return zips[0], cleaned, stats
+
+
+def cmd_prepare(args):
+    source, cleaned, stats = _cleaned_pairs()
     memory, test, xling_ids = data.make_splits(cleaned, args.memory_size, args.n_queries, args.seed)
     data.write_jsonl(PROCESSED_DIR / "memory.jsonl", memory)
     data.write_jsonl(PROCESSED_DIR / "test.jsonl", test)
     data.write_jsonl(PROCESSED_DIR / "xling_queries.jsonl", [{"memory_id": i} for i in xling_ids])
-    summary = {"kaynak": zips[0].name, "temizleme": dict(stats), "bellek": len(memory),
+    summary = {"kaynak": source.name, "temizleme": dict(stats), "bellek": len(memory),
                "test": len(test), "xling_sorgu": len(xling_ids), "seed": args.seed}
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     (RESULTS_DIR / "veri_ozeti.json").write_text(
@@ -48,6 +53,29 @@ def cmd_evaluate(args):
     if args.experiment in ("tm", "all"):
         test = data.read_jsonl(PROCESSED_DIR / "test.jsonl")
         run_tm(memory, test, methods, RESULTS_DIR, ARTIFACTS_DIR)
+
+
+def cmd_scale(args):
+    source, cleaned, _ = _cleaned_pairs()
+    test = data.read_jsonl(PROCESSED_DIR / "test.jsonl")
+    largest = len(cleaned) - len(test)
+    # prepare ile aynı seed ve sorgu sayısı: test kümesi aynı, bellekler iç içe kalır
+    memory, scale_test, _ = data.make_splits(cleaned, largest, len(test), args.seed)
+    if [t["src"] for t in scale_test] != [t["src"] for t in test]:
+        raise SystemExit("Test kümesi 'prepare' çıktısıyla uyuşmuyor; aynı --seed ile çalıştırın.")
+    sizes = sorted({min(int(x), largest) if x != "all" else largest for x in args.sizes.split(",")})
+    run_tm_scale(memory, test, _methods(args.methods), sizes, RESULTS_DIR, ARTIFACTS_DIR)
+
+
+def cmd_errors(args):
+    labels = ARTIFACTS_DIR / f"hata_etiketleri_{safe_name(args.method)}.csv"
+    if args.action == "export":
+        n = errors.export_failures(ARTIFACTS_DIR / "predictions" / f"xling_{safe_name(args.method)}.jsonl", labels)
+        print(f"{n} hata yazıldı: {labels}")
+        print("Türler: " + ", ".join(errors.ERROR_TYPES))
+    else:
+        for row in errors.summarize(labels, RESULTS_DIR / "hata_turleri.csv"):
+            print(f"{row['tur']:<18} {row['sayi']:>4}  {row['oran']:.1%}")
 
 
 def cmd_report(args):
@@ -99,6 +127,17 @@ def main(argv=None):
     p.add_argument("--methods", default="default",
                    help="Virgülle ayrılmış: random,bm25,char_tfidf,dense:<model> (varsayılan: hepsi)")
     p.set_defaults(func=cmd_evaluate)
+
+    p = sub.add_parser("scale", help="Deney 2'yi büyüyen bellek boyutlarıyla tekrarla")
+    p.add_argument("--sizes", default="20000,50000,100000,200000,all")
+    p.add_argument("--methods", default="default")
+    p.add_argument("--seed", type=int, default=42)
+    p.set_defaults(func=cmd_scale)
+
+    p = sub.add_parser("errors", help="Deney 1 hatalarını etiketleme için dışa aktar / say")
+    p.add_argument("action", choices=["export", "summary"])
+    p.add_argument("--method", default="dense:sentence-transformers/LaBSE")
+    p.set_defaults(func=cmd_errors)
 
     p = sub.add_parser("report", help="Tablo, grafik ve hata örneklerini üret")
     p.add_argument("--examples", type=int, default=10)

@@ -49,6 +49,31 @@ def _bar_chart(rows: list[dict], columns: list[str], ylabel: str, title: str, pa
     plt.close(fig)
 
 
+def _scale_chart(rows: list[dict], path: Path) -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    threshold_col = next(c for c in rows[0] if c.startswith("bulanik_eslesme>="))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    for spec in dict.fromkeys(r["yontem"] for r in rows):
+        series = sorted((int(r["bellek"]), r) for r in rows if r["yontem"] == spec)
+        sizes = [size for size, _ in series]
+        axes[0].plot(sizes, [float(r["chrF_ilk1"]) for _, r in series], marker="o", label=_short(spec))
+        axes[1].plot(sizes, [100 * float(r[threshold_col]) for _, r in series], marker="o", label=_short(spec))
+    axes[0].set_ylabel("chrF (1. öneri)")
+    axes[1].set_ylabel(f"Sorgu oranı (%), {threshold_col.replace('bulanik_eslesme', 'bulanık eşleşme ')}")
+    for ax in axes:
+        ax.set_xscale("log")
+        ax.set_xlabel("Bellek boyutu (çift)")
+        ax.grid(alpha=0.3)
+    axes[0].legend(fontsize=8)
+    fig.suptitle("Bellek büyüdükçe öneri kalitesi")
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
 def _xling_errors(predictions: Path, methods: list[str], n: int, seed: int) -> list[str]:
     lines = ["## Deney 1 hata örnekleri (doğru çeviri ilk 5'te değil)", ""]
     for spec in methods:
@@ -107,6 +132,18 @@ def build_report(results_dir: Path, artifacts_dir: Path, n_examples: int = 10, s
         out += ["## Deney 2: çeviri belleği önerisi", "", markdown_table(rows), "",
                 "![Deney 2](tm_chrf.png)", ""]
         examples += _tm_examples(predictions, [r["yontem"] for r in rows], n_examples, seed)
+    scale_csv = results_dir / "tm_scale.csv"
+    if scale_csv.exists():
+        rows = _read_csv(scale_csv)
+        _scale_chart(rows, results_dir / "tm_scale.png")
+        out += ["## Deney 2b: bellek boyutunun etkisi", "",
+                "Aynı 1.000 test tümcesi; her bellek bir sonrakinin ilk kayıtlarıdır.", "",
+                markdown_table(rows), "", "![Bellek boyutu](tm_scale.png)", ""]
+    errors_csv = results_dir / "hata_turleri.csv"
+    if errors_csv.exists():
+        out += ["## Deney 1 hata türleri (LaBSE, ilk 5'te bulunamayan sorgular)", "",
+                "İlk etiketleme üretken bir yapay zekâ aracıyla yapılmış, proje sahibi tarafından kontrol edilecektir.", "",
+                markdown_table(_read_csv(errors_csv)), ""]
     summary = results_dir / "sonuclar.md"
     summary.write_text("\n".join(out), encoding="utf-8")
     examples_path = artifacts_dir / "ornekler.md"

@@ -28,3 +28,22 @@ def test_pipeline(moses_zip, tmp_path):
     run_tm(memory, test, ["bm25"], results, artifacts, k=3)  # yeniden çalıştırma diğerlerini silmemeli
     with open(results / "tm_metrics.csv", encoding="utf-8") as f:
         assert [r["yontem"] for r in csv.DictReader(f)] == methods
+
+
+def test_tm_scale_nested_memories(moses_zip, tmp_path):
+    from ceviri_bellegi.experiments import run_tm_scale
+
+    cleaned, _ = clean_pairs(read_moses_zip(moses_zip, "en", "tr"), "en", "tr")
+    memory, test, _ = make_splits(cleaned, memory_size=10, n_queries=3, seed=0)
+    small, small_test, _ = make_splits(cleaned, memory_size=5, n_queries=3, seed=0)
+    assert small_test == test and small == memory[:5]  # aynı seed: aynı test, iç içe bellek
+
+    rows = run_tm_scale(memory, test, ["bm25", "char_tfidf"], [5, 10],
+                        tmp_path / "results", tmp_path / "artifacts", k=3)
+    assert [(r["yontem"], r["bellek"]) for r in rows] == [
+        ("bm25", 5), ("bm25", 10), ("char_tfidf", 5), ("char_tfidf", 10)]
+    with open(tmp_path / "results" / "tm_scale.csv", encoding="utf-8") as f:
+        assert len(list(csv.DictReader(f))) == 4
+    summary, _ = build_report(tmp_path / "results", tmp_path / "artifacts")
+    assert "Deney 2b" in summary.read_text(encoding="utf-8")
+    assert (tmp_path / "results" / "tm_scale.png").exists()

@@ -161,7 +161,11 @@ class DenseRetriever(Retriever):
         return embeddings
 
     def fit(self, docs, lang):
-        self.doc_embeddings = self.encode(docs)
+        return self.use_embeddings(self.encode(docs))
+
+    def use_embeddings(self, embeddings: np.ndarray) -> "DenseRetriever":
+        """Önceden hesaplanmış bellek vektörlerini kullanır (ör. büyük belleğin bir alt kümesi)."""
+        self.doc_embeddings = embeddings
         return self
 
     def encode_queries(self, queries, lang):
