@@ -99,7 +99,32 @@ data/, artifacts/ indirilen veri, vektör önbelleği, tahminler, hata örnekler
 
 ## Sonuçlar
 
-Henüz deney çalıştırılmadı. Çalıştırıldıktan sonra `results/sonuclar.md`, `results/xling_metrics.csv`, `results/tm_metrics.csv` ve grafikler burada özetlenecek.
+İlk çalıştırma: QED v2.0a EN–TR, 20.000 çiftlik bellek, 1.000 sorgu, seed 42, 4 çekirdekli CPU. Temizleme sonrası 482.964 satırdan 387.970 çift kaldı (`results/veri_ozeti.json`). Ayrıntılar ve grafikler: [`results/sonuclar.md`](results/sonuclar.md).
+
+**Deney 1 – doğru Türkçe çeviriyi 20.000 aday arasından bulma**
+
+| Yöntem | R@1 | R@5 | R@10 | MRR@100 | Süre (sn) |
+|---|---|---|---|---|---|
+| Rastgele | 0,000 | 0,000 | 0,001 | 0,000 | 0,8 |
+| BM25 | 0,028 | 0,077 | 0,105 | 0,053 | 0,9 |
+| Karakter TF-IDF | 0,062 | 0,113 | 0,136 | 0,089 | 4,0 |
+| MiniLM (çok dilli) | 0,785 | 0,854 | 0,878 | 0,818 | 120,8 |
+| LaBSE | **0,881** | **0,921** | **0,933** | **0,900** | 325,3 |
+
+**Deney 2 – bellekte olmayan yeni tümce için öneri**
+
+| Yöntem | chrF (1. öneri) | chrF (en iyi 5) | Ort. bulanık eşleşme | Eşleşme ≥ %70 olan sorgu |
+|---|---|---|---|---|
+| Rastgele | 11,09 | 16,13 | 0,239 | %0,0 |
+| BM25 | 16,79 | **23,31** | 0,390 | %2,8 |
+| Karakter TF-IDF | 15,52 | 22,78 | **0,408** | **%3,4** |
+| MiniLM (çok dilli) | 15,44 | 21,63 | 0,350 | %1,5 |
+| LaBSE | **16,68** | 23,02 | 0,377 | %1,8 |
+
+İlk gözlemler (elle inceleme tamamlanınca kesinleşecek):
+
+- Deney 1'de çok dilli vektörler sözcük tabanlı yöntemlerden çok daha iyi. LaBSE'nin ilk 5'te bulamadığı 79 sorgunun bir kısmında veride "doğru çeviri" olarak kayıtlı Türkçe tümce aslında başka bir tümcenin çevirisi (hizalama hatası); bu yüzden gerçek başarı tablodakinden yüksek olabilir.
+- Deney 2'de tüm yöntemler rastgeleden iyi ama aralarındaki fark küçük. 20.000 tümcelik rastgele bir bellekte sorguların yalnız %2–3'ü için %70 üstü benzer bir tümce var; çeviri belleğinin yararı, bellekte gerçekten yakın tümceler bulunmasına bağlı.
 
 ## Veri ve lisans
 
