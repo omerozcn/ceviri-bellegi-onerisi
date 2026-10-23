@@ -19,9 +19,12 @@ def test_pipeline(moses_zip, tmp_path):
     tm_rows = run_tm(memory, test, methods, results, artifacts, k=3)
     assert [r["yontem"] for r in tm_rows] == methods
 
-    report = build_report(results, artifacts, n_examples=2)
-    text = report.read_text(encoding="utf-8")
-    assert "Deney 1" in text and "Deney 2" in text
+    summary, examples = build_report(results, artifacts, n_examples=2)
+    assert examples.parent == artifacts  # veri alıntıları depoya giden results/ altına yazılmamalı
+    for path in (summary, examples):
+        text = path.read_text(encoding="utf-8")
+        assert "Deney 1" in text and "Deney 2" in text
     assert (results / "xling_recall.png").exists() and (results / "tm_chrf.png").exists()
+    run_tm(memory, test, ["bm25"], results, artifacts, k=3)  # yeniden çalıştırma diğerlerini silmemeli
     with open(results / "tm_metrics.csv", encoding="utf-8") as f:
-        assert len(list(csv.DictReader(f))) == 3
+        assert [r["yontem"] for r in csv.DictReader(f)] == methods

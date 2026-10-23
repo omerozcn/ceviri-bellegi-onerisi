@@ -38,11 +38,17 @@ def safe_name(spec: str) -> str:
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
+    """Satırları yöntem adına göre günceller; dosyadaki diğer yöntemler korunur."""
+    merged = {}
+    if path.exists():
+        with open(path, encoding="utf-8") as f:
+            merged = {row["yontem"]: row for row in csv.DictReader(f)}
+    merged.update({row["yontem"]: row for row in rows})
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(merged.values())
 
 
 def run_xling(memory: list[dict], query_ids: list[int], methods: list[str],

@@ -9,6 +9,7 @@
 - [ ] Yöntem (her yöntemin kısa açıklaması ve kaynağı)
 - [ ] Uygulama süreci
 - [ ] Sonuçlar (tablolar ve grafikler — `results/`)
+- [ ] Hata örnekleri `artifacts/ornekler.md` dosyasından seçilip rapora alıntılanır (depoya eklenmez)
 - [ ] Basit başlangıç yöntemiyle karşılaştırma (rastgele, BM25, karakter TF-IDF)
 - [ ] Hata örnekleri ve türleri
 - [ ] Sınırlılıklar

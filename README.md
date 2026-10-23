@@ -8,7 +8,7 @@ Doğal Dil İşleme dersi dönem projesi (2026). Öneri listesindeki **06 – Es
 |---|---|
 | **Girdi** | Çevrilecek bir İngilizce altyazı tümcesi |
 | **Çıktı** | Çeviri belleğinden en benzer 5 kayıt: bellekteki İngilizce tümce, Türkçe çevirisi ve benzerlik skoru |
-| **Veri** | OPUS QED (AMARA eğitim videosu altyazıları), yalnız İngilizce–Türkçe, örneklenmiş altküme |
+| **Veri** | OPUS QED v2.0a (AMARA eğitim videosu altyazıları), İngilizce–Türkçe; 482.964 satır çiftinden temizleme sonrası örneklenmiş altküme |
 | **Karşılaştırma** | Sözcük/karakter benzerliği (BM25, karakter n-gram TF-IDF) ile hazır çok dilli tümce vektörleri |
 | **Ölçüm** | Doğru çeviri çiftinin ilk 5 sonuçta bulunması (Recall@5); ek olarak önerinin chrF puanı |
 
@@ -60,8 +60,12 @@ python -m ceviri_bellegi prepare --memory-size 20000 --n-queries 1000 --seed 42
 # 3. Deneyleri çalıştır (yalnız hızlı yöntemler için: --methods random,bm25,char_tfidf)
 python -m ceviri_bellegi evaluate --experiment all
 
-# 4. Tablo, grafik ve hata örneklerini üret → results/sonuclar.md
+# 4. Tablo ve grafikleri üret → results/sonuclar.md
+#    Hata örnekleri → artifacts/ornekler.md (veri alıntısı içerdiği için depoya eklenmez)
 python -m ceviri_bellegi report
+
+# Hizalama kalitesini elle incelemek için 100 rastgele çift → data/processed/elle_kontrol.csv
+python -m ceviri_bellegi sample -n 100
 
 # Tek bir tümce için öneri
 python -m ceviri_bellegi suggest "Let's find the area of this triangle." --method dense:sentence-transformers/LaBSE
@@ -90,7 +94,7 @@ app.py            isteğe bağlı Streamlit arayüzü
 tests/            birim ve uçtan uca testler (elle yazılmış küçük örnekle)
 docs/             proje tanımı ve rapor taslağı
 results/          ölçüm tabloları, grafikler, veri özeti (depoya eklenir)
-data/, artifacts/ indirilen veri, vektör önbelleği, tahminler (depoya eklenmez)
+data/, artifacts/ indirilen veri, vektör önbelleği, tahminler, hata örnekleri (depoya eklenmez)
 ```
 
 ## Sonuçlar
@@ -99,7 +103,7 @@ Henüz deney çalıştırılmadı. Çalıştırıldıktan sonra `results/sonucla
 
 ## Veri ve lisans
 
-QED korpusu OPUS üzerinden dağıtılır. OPUS sayfasında belirtilen lisans (CC BY-NC-ND 4.0) yeniden dağıtıma izin vermediği için veri depoya eklenmez; `download` komutu veriyi doğrudan OPUS'tan indirir. Kullanmadan önce lisansı OPUS sayfasından doğrulayın. Altyazılarda kişisel bilgi beklenmez; raporda yalnız hata analizi için kısa tümce örnekleri alıntılanır.
+QED korpusu OPUS üzerinden dağıtılır. İndirilen paketteki LICENSE dosyasına göre korpus Qatar Computing Research Institute'a aittir ("All rights reserved") ve **yalnız araştırma amacıyla** kullanıma açıktır. Bu nedenle veri ve veriden alınmış tümceler (tahmin dosyaları, hata örnekleri) depoya eklenmez; `download` komutu veriyi doğrudan OPUS'tan indirir. Depoda yalnız kod, ölçüm tabloları ve grafikler bulunur. Raporda yalnız hata analizi için kısa tümce örnekleri alıntılanır.
 
 ## Kaynaklar
 

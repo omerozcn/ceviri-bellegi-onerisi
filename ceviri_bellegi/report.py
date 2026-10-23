@@ -83,10 +83,14 @@ def _tm_examples(predictions: Path, methods: list[str], n: int, seed: int) -> li
     return lines
 
 
-def build_report(results_dir: Path, artifacts_dir: Path, n_examples: int = 10, seed: int = 0) -> Path:
+def build_report(results_dir: Path, artifacts_dir: Path, n_examples: int = 10, seed: int = 0) -> tuple[Path, Path]:
+    """Ölçüm tabloları ve grafikleri results/ altına, veriden alıntı içeren
+    örnekleri (lisans gereği depoya eklenmez) artifacts/ altına yazar."""
     predictions = artifacts_dir / "predictions"
     out = ["# Sonuçlar", "",
-           "Bu dosya `python -m ceviri_bellegi report` ile üretilir; elle düzenlemeyin.", ""]
+           "Bu dosya `python -m ceviri_bellegi report` ile üretilir; elle düzenlemeyin.",
+           "Hata örnekleri veri lisansı nedeniyle depoya eklenmez: `artifacts/ornekler.md`.", ""]
+    examples = ["# Örnekler ve hata örnekleri", ""]
     xling_csv, tm_csv = results_dir / "xling_metrics.csv", results_dir / "tm_metrics.csv"
     if xling_csv.exists():
         rows = _read_csv(xling_csv)
@@ -94,7 +98,7 @@ def build_report(results_dir: Path, artifacts_dir: Path, n_examples: int = 10, s
                    results_dir / "xling_recall.png")
         out += ["## Deney 1: diller arası çift bulma", "", markdown_table(rows), "",
                 "![Deney 1](xling_recall.png)", ""]
-        out += _xling_errors(predictions, [r["yontem"] for r in rows], n_examples, seed)
+        examples += _xling_errors(predictions, [r["yontem"] for r in rows], n_examples, seed)
     if tm_csv.exists():
         rows = _read_csv(tm_csv)
         chrf_cols = [c for c in rows[0] if c.startswith("chrF")]
@@ -102,7 +106,10 @@ def build_report(results_dir: Path, artifacts_dir: Path, n_examples: int = 10, s
                    results_dir / "tm_chrf.png")
         out += ["## Deney 2: çeviri belleği önerisi", "", markdown_table(rows), "",
                 "![Deney 2](tm_chrf.png)", ""]
-        out += _tm_examples(predictions, [r["yontem"] for r in rows], n_examples, seed)
-    path = results_dir / "sonuclar.md"
-    path.write_text("\n".join(out), encoding="utf-8")
-    return path
+        examples += _tm_examples(predictions, [r["yontem"] for r in rows], n_examples, seed)
+    summary = results_dir / "sonuclar.md"
+    summary.write_text("\n".join(out), encoding="utf-8")
+    examples_path = artifacts_dir / "ornekler.md"
+    examples_path.parent.mkdir(parents=True, exist_ok=True)
+    examples_path.write_text("\n".join(examples), encoding="utf-8")
+    return summary, examples_path

@@ -51,7 +51,23 @@ def cmd_evaluate(args):
 
 
 def cmd_report(args):
-    print(f"Yazıldı: {build_report(RESULTS_DIR, ARTIFACTS_DIR, args.examples)}")
+    for path in build_report(RESULTS_DIR, ARTIFACTS_DIR, args.examples):
+        print(f"Yazıldı: {path}")
+
+
+def cmd_sample(args):
+    """Hizalama kalitesini elle incelemek için bellekten rastgele çiftler seçer."""
+    import csv
+    import random
+
+    memory = data.read_jsonl(PROCESSED_DIR / "memory.jsonl")
+    picked = random.Random(args.seed).sample(memory, args.n)
+    path = PROCESSED_DIR / "elle_kontrol.csv"
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.writer(f)
+        writer.writerow(["id", "ingilizce", "turkce", "etiket (dogru/kismen/yanlis)", "not"])
+        writer.writerows([row["id"], row["src"], row["tgt"], "", ""] for row in picked)
+    print(f"Yazıldı: {path}")
 
 
 def cmd_suggest(args):
@@ -87,6 +103,11 @@ def main(argv=None):
     p = sub.add_parser("report", help="Tablo, grafik ve hata örneklerini üret")
     p.add_argument("--examples", type=int, default=10)
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("sample", help="Elle kalite kontrolü için rastgele çift örneği çıkar")
+    p.add_argument("-n", type=int, default=100)
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(func=cmd_sample)
 
     p = sub.add_parser("suggest", help="Bir İngilizce tümce için çeviri önerisi göster")
     p.add_argument("text")

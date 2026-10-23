@@ -1,0 +1,4 @@
+yontem,chrF_ilk1,chrF_en_iyi5,bulanik_eslesme_ort,bulanik_eslesme>=0.7,sure_sn
+random,11.09,16.13,0.239,0.0,0.3
+bm25,16.79,23.31,0.39,0.028,1.6
+char_tfidf,15.52,22.78,0.408,0.034,4.5

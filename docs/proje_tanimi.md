@@ -23,7 +23,7 @@ OPUS QED (QCRI Educational Domain / AMARA) korpusunun İngilizce–Türkçe Mose
 4. Noktalama/büyük harf farkı dışında aynı olan tekrarlar her iki dilde de atılır.
 5. Sabit tohumla (seed=42) bellek ve test bölümleri ayrılır; test tümceleri bellekte yer almaz.
 
-Her adımda atılan satır sayısı `results/veri_ozeti.json` dosyasına yazılır. Hizalama kalitesini görmek için bellekten rastgele 100 çift elle incelenecektir.
+Her adımda atılan satır sayısı `results/veri_ozeti.json` dosyasına yazılır. Hizalama kalitesini görmek için bellekten rastgele 100 çift (`python -m ceviri_bellegi sample`) elle incelenecektir.
 
 ## Yöntemler
 

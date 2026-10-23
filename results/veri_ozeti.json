@@ -1,0 +1,16 @@
+{
+  "kaynak": "QED.en-tr.txt.zip",
+  "temizleme": {
+    "toplam": 482964,
+    "uzunluk_orani": 19377,
+    "uzunluk": 37234,
+    "ses_etiketi": 8761,
+    "tekrar": 21651,
+    "cevrilmemis": 7971,
+    "kalan": 387970
+  },
+  "bellek": 20000,
+  "test": 1000,
+  "xling_sorgu": 1000,
+  "seed": 42
+}
