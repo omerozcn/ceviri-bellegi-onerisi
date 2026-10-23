@@ -138,8 +138,9 @@ data/, artifacts/ indirilen veri, vektör önbelleği, tahminler, hata örnekler
 | BM25 | 16,79 | 17,81 | 18,90 | 19,79 | **21,42** |
 | Karakter TF-IDF | 15,52 | 16,26 | 17,08 | 18,17 | 19,42 |
 | MiniLM (çok dilli) | 15,44 | 16,70 | 17,86 | 18,94 | 20,05 |
+| LaBSE | 16,68 | 18,03 | **18,93** | **19,93** | **22,15** |
 
-Tüm bellekte sorguların %9,5–11,9'u için %70 üstü benzer bir tümce bulunuyor (20 binde %1,5–3,4). LaBSE bu deneyde tamamlanamadı: 387 bin tümcenin vektörleri CPU'da 1,5 saati aşıyor ve bulut ortamının 2 saatlik iş sınırına takıldı.
+Tüm bellekte sorguların %9,5–11,9'u için %70 üstü benzer bir tümce bulunuyor (20 binde %1,5–3,4). LaBSE satırları, bulut ortamının CPU'sunda 2 saatlik iş sınırına takıldığı için proje sahibinin bilgisayarında GPU ile üretildi; 20 binlik bellekteki sonuç CPU'daki çalıştırmayla birebir aynı. `arama_sure_sn` sütunu bu yüzden LaBSE için farklı donanımı yansıtır.
 
 **Deney 1 hata türleri** (LaBSE'nin ilk 5'te bulamadığı 79 sorgu; ilk etiketleme üretken bir yapay zekâ aracıyla yapıldı, proje sahibi tarafından kontrol edilecek)
 
@@ -156,7 +157,7 @@ Tüm bellekte sorguların %9,5–11,9'u için %70 üstü benzer bir tümce bulun
 - Deney 1'de çok dilli vektörler sözcük tabanlı yöntemlerden çok daha iyi. LaBSE'nin ilk 5'te bulamadığı 79 sorgunun bir kısmında veride "doğru çeviri" olarak kayıtlı Türkçe tümce aslında başka bir tümcenin çevirisi (hizalama hatası); bu yüzden gerçek başarı tablodakinden yüksek olabilir.
 - Deney 1 hatalarının yarısından fazlası (43/79) veriden kaynaklanıyor; bu sorgularda hiçbir yöntem doğru cevabı bulamaz.
 - Deney 2'de tüm yöntemler rastgeleden iyi ama aralarındaki fark küçük. Bellek büyüdükçe bütün yöntemler düzenli iyileşiyor, rastgele sıralama değişmiyor: çeviri belleğinin yararı, bellekte gerçekten yakın tümceler bulunmasına bağlı.
-- Deney 1'in tersine, aynı dildeki aramada (Deney 2) basit BM25 her bellek boyutunda MiniLM'den biraz önde.
+- Deney 1'in tersine, aynı dildeki aramada (Deney 2) yöntemler birbirine yakın: basit BM25 her bellek boyutunda MiniLM'den biraz önde. LaBSE yalnız 20 binde BM25'in az gerisinde (16,68'e karşı 16,79); 50 binden itibaren önde ya da başa baş, tüm bellekte en iyi sonucu veriyor (22,15'e karşı 21,42). Farklar küçük olduğu için anlamlılığı ayrıca sınanmalı.
 
 ## Veri ve lisans
 
