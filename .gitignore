@@ -1,0 +1,12 @@
+# Veri lisansı yeniden dağıtıma izin vermediği için veri depoya konmaz
+data/
+# Önbelleğe alınmış vektörler ve sorgu başına tahminler (veri metni içerir)
+artifacts/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store

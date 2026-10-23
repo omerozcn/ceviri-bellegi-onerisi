@@ -1,0 +1,123 @@
+# Eğitim altyazıları için çeviri belleği önerisi
+
+Doğal Dil İşleme dersi dönem projesi (2026). Öneri listesindeki **06 – Eski çeviriden uygun tümce önerme** konusuna dayanır.
+
+Çevirmen yeni bir İngilizce eğitim videosu altyazısını Türkçeye çevirirken sistem, daha önce çevrilmiş altyazılar arasından benzer tümceleri bulur ve Türkçe çevirilerini başlangıç önerisi olarak gösterir. Böylece aynı terim ve kalıpların tutarlı çevrilmesi kolaylaşır.
+
+| | |
+|---|---|
+| **Girdi** | Çevrilecek bir İngilizce altyazı tümcesi |
+| **Çıktı** | Çeviri belleğinden en benzer 5 kayıt: bellekteki İngilizce tümce, Türkçe çevirisi ve benzerlik skoru |
+| **Veri** | OPUS QED (AMARA eğitim videosu altyazıları), yalnız İngilizce–Türkçe, örneklenmiş altküme |
+| **Karşılaştırma** | Sözcük/karakter benzerliği (BM25, karakter n-gram TF-IDF) ile hazır çok dilli tümce vektörleri |
+| **Ölçüm** | Doğru çeviri çiftinin ilk 5 sonuçta bulunması (Recall@5); ek olarak önerinin chrF puanı |
+
+Ayrıntılı tanım ve iş planı: [`docs/proje_tanimi.md`](docs/proje_tanimi.md).
+
+## Kapsam ve sınırlar
+
+- Tek dil çifti: İngilizce → Türkçe.
+- Yalnız metin; ses, zamanlama veya video işlenmez.
+- Sistem çeviri **üretmez**; yalnız bellekte var olan çevirileri bulur ve sıralar.
+- Model eğitimi yapılmaz; hazır modeller olduğu gibi kullanılır.
+- Bellek boyutu varsayılan olarak 20.000 çifttir (`--memory-size` ile değiştirilebilir).
+
+## Deneyler
+
+**Deney 1 – Doğru çeviri çiftini bulma (diller arası).** Bellekten seçilen 1.000 İngilizce tümce sorgu olarak verilir; sistem bellekteki 20.000 Türkçe tümce arasında doğru çevirisini arar. Sözcük benzerliği burada yalnız ortak dizgilerden (sayı, özel ad, alıntı sözcük) yararlanabilir; çok dilli vektörler ise anlam üzerinden eşleştirir. Ölçüt: Recall@1/5/10 ve MRR.
+
+**Deney 2 – Çeviri belleği önerisi.** Bellekte bulunmayan 1.000 yeni İngilizce tümce için bellekteki benzer İngilizce tümceler bulunur ve Türkçe çevirileri önerilir. Önerinin, tümcenin gerçek çevirisine ne kadar yakın olduğu chrF ile ölçülür. Kaynak tarafındaki bulanık eşleşme oranı da (çeviri belleği araçlarındaki “%70 eşleşme” gibi) raporlanır.
+
+| Yöntem | Açıklama |
+|---|---|
+| `random` | Rastgele sıralama (alt sınır) |
+| `bm25` | Sözcük temelli Okapi BM25 |
+| `char_tfidf` | Karakter 2–4 gram TF-IDF ve kosinüs benzerliği |
+| `dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | Küçük çok dilli tümce vektörü modeli |
+| `dense:sentence-transformers/LaBSE` | Çeviri çifti bulma için eğitilmiş çok dilli model |
+
+## Kurulum
+
+Python 3.10 veya üstü gerekir.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+`sentence-transformers` PyTorch'u da kurar. Yalnız GPU'suz bir bilgisayarda çalışılacaksa önce CPU sürümü kurulabilir: `pip install torch --index-url https://download.pytorch.org/whl/cpu`. Modeller ilk kullanımda Hugging Face'ten indirilir (LaBSE yaklaşık 1,8 GB).
+
+## Çalıştırma
+
+```bash
+# 1. Veriyi indir (data/raw/ altına; depoya eklenmez)
+python -m ceviri_bellegi download
+
+# 2. Temizle, tekrarları at, bellek/test bölümlerini oluştur
+python -m ceviri_bellegi prepare --memory-size 20000 --n-queries 1000 --seed 42
+
+# 3. Deneyleri çalıştır (yalnız hızlı yöntemler için: --methods random,bm25,char_tfidf)
+python -m ceviri_bellegi evaluate --experiment all
+
+# 4. Tablo, grafik ve hata örneklerini üret → results/sonuclar.md
+python -m ceviri_bellegi report
+
+# Tek bir tümce için öneri
+python -m ceviri_bellegi suggest "Let's find the area of this triangle." --method dense:sentence-transformers/LaBSE
+
+# İsteğe bağlı arayüz
+streamlit run app.py
+
+# Birim testleri (veri indirmeden çalışır)
+pytest
+```
+
+Otomatik indirme çalışmazsa [OPUS](https://opus.nlpl.eu) sitesinde QED korpusunu bulup `en-tr` çifti için **Moses** biçimli zip dosyasını indirip `data/raw/` klasörüne koyun.
+
+## Depo yapısı
+
+```
+ceviri_bellegi/
+  data.py         indirme, okuma, temizleme, bölme
+  normalize.py    Türkçeye duyarlı küçük harf ve sözcüklere ayırma
+  retrievers.py   random, BM25, karakter TF-IDF, çok dilli vektör arama
+  metrics.py      Recall@k, MRR, chrF, bulanık eşleşme
+  experiments.py  Deney 1 ve Deney 2
+  report.py       tablolar, grafikler, hata örnekleri
+  __main__.py     komut satırı
+app.py            isteğe bağlı Streamlit arayüzü
+tests/            birim ve uçtan uca testler (elle yazılmış küçük örnekle)
+docs/             proje tanımı ve rapor taslağı
+results/          ölçüm tabloları, grafikler, veri özeti (depoya eklenir)
+data/, artifacts/ indirilen veri, vektör önbelleği, tahminler (depoya eklenmez)
+```
+
+## Sonuçlar
+
+Henüz deney çalıştırılmadı. Çalıştırıldıktan sonra `results/sonuclar.md`, `results/xling_metrics.csv`, `results/tm_metrics.csv` ve grafikler burada özetlenecek.
+
+## Veri ve lisans
+
+QED korpusu OPUS üzerinden dağıtılır. OPUS sayfasında belirtilen lisans (CC BY-NC-ND 4.0) yeniden dağıtıma izin vermediği için veri depoya eklenmez; `download` komutu veriyi doğrudan OPUS'tan indirir. Kullanmadan önce lisansı OPUS sayfasından doğrulayın. Altyazılarda kişisel bilgi beklenmez; raporda yalnız hata analizi için kısa tümce örnekleri alıntılanır.
+
+## Kaynaklar
+
+- A. Abdelali, F. Guzman, H. Sajjad, S. Vogel. *The AMARA Corpus: Building Parallel Language Resources for the Educational Domain.* LREC 2014. (QED)
+- J. Tiedemann. *Parallel Data, Tools and Interfaces in OPUS.* LREC 2012.
+- S. Robertson, H. Zaragoza. *The Probabilistic Relevance Framework: BM25 and Beyond.* 2009.
+- N. Reimers, I. Gurevych. *Making Monolingual Sentence Embeddings Multilingual using Knowledge Distillation.* EMNLP 2020. (paraphrase-multilingual-MiniLM-L12-v2)
+- F. Feng, Y. Yang, D. Cer, N. Arivazhagan, W. Wang. *Language-agnostic BERT Sentence Embedding.* ACL 2022. (LaBSE)
+- M. Popović. *chrF: character n-gram F-score for automatic MT evaluation.* WMT 2015.
+- M. Post. *A Call for Clarity in Reporting BLEU Scores.* WMT 2018. (sacreBLEU)
+- Kütüphaneler: scikit-learn, sentence-transformers, sacreBLEU, NumPy, SciPy, Matplotlib, Streamlit.
+
+## Üretken yapay zekâ kullanımı
+
+Deponun ilk iskeleti (kod yapısı, testler, README ve doküman taslakları) üretken bir yapay zekâ aracıyla oluşturulmuştur. Deney sonuçları, hata analizi ve rapor metni proje sahibi tarafından üretilecek; yapay zekâ kullanımı sonuç raporunda ayrıca belirtilecektir.
+
+## Katkılar
+
+| Ad Soyad | Öğrenci no | Katkı |
+|---|---|---|
+| _doldurulacak_ | | |

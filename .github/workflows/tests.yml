@@ -1,0 +1,15 @@
+name: tests
+
+on: [push, pull_request]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # Testler çok dilli modelleri kullanmadığı için hafif bağımlılıklar yeterli
+      - run: pip install numpy scipy scikit-learn sacrebleu matplotlib requests tqdm pytest
+      - run: pytest -q
