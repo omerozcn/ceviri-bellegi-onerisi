@@ -16,3 +16,9 @@ def test_tokenize_drops_punctuation():
 
 def test_dedup_key_ignores_punctuation():
     assert dedup_key("Let's go.", "en") == dedup_key("let's   go!", "en")
+
+
+def test_nfc_makes_composed_and_decomposed_equal():
+    decomposed = "şif"  # s + birleşen çengel
+    assert normalize(decomposed, "tr") == normalize("şif", "tr")
+    assert tokenize("ŞİF", "tr") == ["şif"]

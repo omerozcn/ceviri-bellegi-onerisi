@@ -10,16 +10,16 @@ Bu yönerge, LaBSE'nin Deney 1'de doğru Türkçe karşılığı ilk 5 sonuçta 
 
 ## Karar sırası
 
-Her satır için sorular sırayla sorulur; ilk “evet” yanıtı türü belirler.
+Her satır için sorular sırayla sorulur; ilk “evet” yanıtı türü belirler. Örnekler bu yönerge için elle yazılmıştır; veriden alınmamıştır.
 
 1. **Referans Türkçe değil mi, ya da sorgu İngilizce değil mi?** → `yanlis_dil`
-   Örnek: referans “[derlem alıntısı kaldırıldı]”
+   Örnek: sorgu “Let's add the two fractions.”, referans “Let's add the two fractions.”
 2. **Referans, sorgunun çevirisi değil mi?** Anlamca ilgisiz, başka bir tümcenin çevirisi. → `hizalama_hatasi`
-   Örnek: “[derlem alıntısı kaldırıldı]” ↔ “[derlem alıntısı kaldırıldı]”
+   Örnek: “Now we multiply both sides by three.” ↔ “Yarın sabah erkenden yola çıkacağız.”
 3. **Referans sorgunun yalnız bir kısmını mı çeviriyor, ya da fazladan bir tümce mi taşıyor?** Ortak anlam var ama sınırlar uyuşmuyor. → `kismi_hizalama`
-   Örnek: “[derlem alıntısı kaldırıldı]” ↔ “[derlem alıntısı kaldırıldı]”
+   Örnek: “This is the radius. Now let's find the area.” ↔ “Bu yarıçap.”
 4. **Referans doğru bir çeviri; modelin ilk önerisi de sorgunun kabul edilebilir bir çevirisi mi?** → `birden_cok_dogru`
-   Örnek: “[derlem alıntısı kaldırıldı]” için öneri “[derlem alıntısı kaldırıldı]”
+   Örnek: sorgu “[derlem alıntısı kaldırıldı]”, referans “[derlem alıntısı kaldırıldı]”, öneri “Sonucumuzu doğrulayalım.”
 5. **Referans doğru bir çeviri; modelin ilk önerisi yanlış.** → `model_hatasi`
    Serbest çeviri (birim dönüştürme, sayıların yazıyla yazılması, deyimin karşılığıyla çevrilmesi) referansı yanlış yapmaz; bu durumda da `model_hatasi` verilir.
 

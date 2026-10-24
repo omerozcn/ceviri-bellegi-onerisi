@@ -93,3 +93,22 @@ def test_blind_copy_and_agreement(tmp_path):
     result = agreement(labels, blind, tmp_path / "uyum.csv")
     assert result["ham_uyum"] == 0.5
     assert result["uyusmazliklar"] == {("model_hatasi", "birden_cok_dogru"): 1}
+
+
+def test_kappa_undefined_when_single_label():
+    with pytest.raises(ValueError, match="tanımsız"):
+        cohen_kappa(["a", "a"], ["a", "a"])
+
+
+def test_agreement_requires_same_queries(tmp_path):
+    preds, labels = tmp_path / "p.jsonl", tmp_path / "l.csv"
+    _predictions(preds)
+    export_failures(preds, labels)
+    other = tmp_path / "o.csv"
+    rows = read_labels(labels)[:1]
+    with open(other, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    with pytest.raises(ValueError, match="sorgular aynı değil"):
+        agreement(labels, other, tmp_path / "u.csv")

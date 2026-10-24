@@ -88,3 +88,43 @@ def test_video_split_keeps_videos_apart(pairs):
 def test_clean_pairs_keeps_document_ids():
     kept, _ = clean_pairs([("This sentence has words.", "Bu tümcede sözcükler var.", "v9")], "en", "tr")
     assert kept == [("This sentence has words.", "Bu tümcede sözcükler var.", "v9")]
+
+
+def test_read_moses_zip_rejects_misaligned_files(tmp_path):
+    import zipfile
+
+    path = tmp_path / "bozuk.zip"
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("QED.en-tr.en", "a\nb\n")
+        zf.writestr("QED.en-tr.tr", "a\n")
+    with pytest.raises(ValueError, match="Satır sayıları"):
+        read_moses_zip(path, "en", "tr")
+
+
+def test_read_moses_zip_rejects_alignment_count_mismatch(tmp_path, pairs):
+    from conftest import write_qed_zip
+
+    path = tmp_path / "QED.en-tr.txt.zip"
+    write_qed_zip(path, pairs, ["v1"] * (len(pairs) - 1))
+    with pytest.raises(ValueError, match="Hizalama XML"):
+        read_moses_zip(path, "en", "tr", documents=True)
+
+
+def test_clean_pairs_length_ratio_and_sound_tags():
+    pairs = [("This is a fairly long English sentence here.", "Kısa."),
+             ("[Applause] ", "[Alkış]"), ("♪ la la la ♪", "♪ la la ♪")]
+    kept, stats = clean_pairs(pairs, "en", "tr")
+    assert kept == []
+    assert stats["uzunluk_orani"] == 1 and stats["ses_etiketi"] == 2
+
+
+def test_make_splits_rejects_more_queries_than_memory(pairs):
+    with pytest.raises(ValueError, match="bellek"):
+        make_splits(pairs, memory_size=3, n_queries=4, seed=0)
+
+
+def test_video_split_needs_document_ids(pairs):
+    from ceviri_bellegi.data import make_video_splits
+
+    with pytest.raises(ValueError, match="belge kimliği"):
+        make_video_splits(pairs, memory_size=4, n_queries=2, seed=0)

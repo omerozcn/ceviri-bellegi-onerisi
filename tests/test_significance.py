@@ -29,3 +29,24 @@ def test_group_resampling_uses_groups_as_units():
 def test_rejects_mismatched_lengths():
     with pytest.raises(ValueError):
         paired_bootstrap(np.ones(3), np.ones(4))
+
+
+def test_compare_methods_reads_predictions(tmp_path):
+    import csv
+
+    from ceviri_bellegi.data import write_jsonl
+    from ceviri_bellegi.significance import compare_methods
+
+    predictions = tmp_path / "predictions"
+    ranks = {"random": [9, 9, 9, 9], "bm25": [1, 9, 1, 9], "char_tfidf": [1, 1, 1, 9]}
+    for method, values in ranks.items():
+        write_jsonl(predictions / f"xling_{method}.jsonl",
+                    [{"gold_rank": r, "video": None} for r in values])  # video yok → sorgu birimi
+    rows = compare_methods(predictions, list(ranks), tmp_path, n_resamples=200)
+    assert len(rows) == 1  # rastgele sıralama karşılaştırılmaz
+    row = rows[0]
+    assert (row["yontem_a"], row["yontem_b"]) == ("bm25", "char_tfidf")
+    assert row["fark_a_eksi_b"] == pytest.approx(-0.25)
+    assert row["yeniden_ornekleme_birimi"] == "sorgu"
+    with open(tmp_path / "bootstrap.csv", encoding="utf-8") as f:
+        assert len(list(csv.DictReader(f))) == 1

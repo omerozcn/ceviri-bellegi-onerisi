@@ -1,0 +1,164 @@
+"""Komut satırının uçtan uca testi: kullanıcının çalıştırdığı komutlar, sentetik
+derlemle ve geçici dizinlerde, README'deki sırayla çalıştırılır."""
+
+import csv
+import json
+
+import pytest
+
+import ceviri_bellegi.__main__ as cli
+from ceviri_bellegi.data import read_jsonl
+from conftest import synthetic_corpus, write_qed_zip
+
+FAST = "random,bm25,char_tfidf"
+
+
+@pytest.fixture
+def workspace(tmp_path, monkeypatch):
+    dirs = {name: tmp_path / name for name in ("raw", "processed", "artifacts", "results")}
+    monkeypatch.setattr(cli, "RAW_DIR", dirs["raw"])
+    monkeypatch.setattr(cli, "PROCESSED_DIR", dirs["processed"])
+    monkeypatch.setattr(cli, "ARTIFACTS_DIR", dirs["artifacts"])
+    monkeypatch.setattr(cli, "RESULTS_DIR", dirs["results"])
+    dirs["raw"].mkdir()
+    pairs, videos = synthetic_corpus()
+    write_qed_zip(dirs["raw"] / "QED.en-tr.txt.zip", pairs, videos)
+    return dirs
+
+
+def _prepare(workspace):
+    cli.main(["prepare", "--memory-size", "30", "--n-queries", "5", "--seed", "1"])
+
+
+def _write_labels(path, labels):
+    with open(path, encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    for row, label in zip(rows, labels):
+        row["tur"] = label
+        row["matematik"] = "h"
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    return len(rows)
+
+
+def test_prepare_writes_splits_and_summary(workspace):
+    _prepare(workspace)
+    processed, results = workspace["processed"], workspace["results"]
+    memory, test = read_jsonl(processed / "memory.jsonl"), read_jsonl(processed / "test.jsonl")
+    assert len(memory) == 30 and len(test) == 5
+    assert not {m["src"] for m in memory} & {t["src"] for t in test}
+    assert all("video" in r for r in memory + test)
+
+    video_memory = read_jsonl(processed / "video_memory.jsonl")
+    video_test = read_jsonl(processed / "video_test.jsonl")
+    assert not {r["video"] for r in video_memory} & {r["video"] for r in video_test}
+
+    summary = json.loads((results / "veri_ozeti.json").read_text(encoding="utf-8"))
+    assert summary["hizalama_birimi"] == 60 and summary["video"] == 10
+    assert len(summary["kaynak_sha256"]) == 64
+    assert summary["video_ayrimi"]["degerlendirme_videosu"] == 1
+
+
+def test_prepare_is_reproducible(workspace):
+    _prepare(workspace)
+    first = (workspace["processed"] / "test.jsonl").read_text(encoding="utf-8")
+    _prepare(workspace)
+    assert (workspace["processed"] / "test.jsonl").read_text(encoding="utf-8") == first
+
+
+def test_full_workflow(workspace, capsys):
+    results, artifacts = workspace["results"], workspace["artifacts"]
+    _prepare(workspace)
+
+    cli.main(["evaluate", "--experiment", "all", "--methods", FAST])
+    for name in ("xling_metrics.csv", "tm_metrics.csv", "tm_video_metrics.csv", "ortam.json"):
+        assert (results / name).exists(), name
+    with open(results / "xling_metrics.csv", encoding="utf-8") as f:
+        assert [r["yontem"] for r in csv.DictReader(f)] == FAST.split(",")
+
+    cli.main(["significance", "--methods", FAST, "--resamples", "100"])
+    with open(results / "bootstrap.csv", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    # Rastgele sıralama karşılaştırılmaz: her deneyde yalnız bm25 − char_tfidf
+    assert {r["deney"] for r in rows} == {"xling", "tm", "tm_video"}
+    assert all({r["yontem_a"], r["yontem_b"]} == {"bm25", "char_tfidf"} for r in rows)
+    assert all(r["yeniden_ornekleme_birimi"] == "video" for r in rows)
+
+    cli.main(["report"])
+    summary = (results / "sonuclar.md").read_text(encoding="utf-8")
+    for heading in ("Deney 1", "Deney 2c", "Eşleştirilmiş bootstrap"):
+        assert heading in summary
+    # Veriden alınmış tümceler depoya giden sonuç dosyasında bulunmamalı
+    memory = read_jsonl(workspace["processed"] / "memory.jsonl")
+    assert not any(record["tgt"] in summary for record in memory)
+    assert (artifacts / "ornekler.md").exists()
+
+    cli.main(["sample", "-n", "4"])
+    with open(workspace["processed"] / "elle_kontrol.csv", encoding="utf-8-sig") as f:
+        assert len(list(csv.DictReader(f))) == 4
+
+    capsys.readouterr()
+    cli.main(["suggest", "In lesson 3 part 2 we study interest rates carefully.", "--method", "bm25", "-k", "2"])
+    output = capsys.readouterr().out
+    assert output.startswith("1. [") and "faiz oranları" in output
+
+
+def test_errors_workflow(workspace, capsys):
+    results, artifacts = workspace["results"], workspace["artifacts"]
+    _prepare(workspace)
+    cli.main(["evaluate", "--experiment", "xling", "--methods", "random"])
+
+    predictions = read_jsonl(artifacts / "predictions" / "xling_random.jsonl")
+    misses = sum(not 0 < r["gold_rank"] <= 5 for r in predictions)
+    assert misses > 0
+
+    cli.main(["errors", "export", "--method", "random"])
+    labels = artifacts / "hata_etiketleri_random.csv"
+    assert _write_labels(labels, ["hizalama_hatasi"] + ["model_hatasi"] * 4) == misses
+
+    cli.main(["errors", "summary", "--method", "random"])
+    with open(results / "hata_turleri.csv", encoding="utf-8") as f:
+        counts = {r["tur"]: int(r["sayi"]) for r in csv.DictReader(f)}
+    assert counts["toplam"] == misses and counts["hizalama_hatasi"] == 1
+
+    cli.main(["errors", "blind", "--method", "random"])
+    second = artifacts / "hata_etiketleri_random_ikinci.csv"
+    with open(second, encoding="utf-8-sig") as f:
+        assert all(r["tur"] == "" for r in csv.DictReader(f))
+    with pytest.raises(SystemExit):  # var olan kopyanın üzerine yazılmaz
+        cli.main(["errors", "blind", "--method", "random"])
+
+    _write_labels(second, ["hizalama_hatasi"] * misses)
+    capsys.readouterr()
+    cli.main(["errors", "agreement", "--method", "random"])
+    assert "kappa" in capsys.readouterr().out
+    assert (results / "etiket_uyumu.csv").exists()
+
+
+def test_errors_summary_without_labels_explains(workspace):
+    _prepare(workspace)
+    with pytest.raises(SystemExit, match="Etiket dosyası yok"):
+        cli.main(["errors", "summary", "--method", "random"])
+
+
+def test_scale_reuses_test_set(workspace):
+    _prepare(workspace)  # seed 1; scale seed'i veri özetinden okumalı
+    cli.main(["scale", "--sizes", "10,all", "--methods", "bm25"])
+    with open(workspace["results"] / "tm_scale.csv", encoding="utf-8") as f:
+        sizes = [int(r["bellek"]) for r in csv.DictReader(f)]
+    assert sizes == [10, 55]  # 60 çift − 5 değerlendirme tümcesi
+
+
+def test_scale_rejects_mismatched_test_set(workspace):
+    _prepare(workspace)
+    with pytest.raises(SystemExit, match="Değerlendirme kümesi"):
+        cli.main(["scale", "--sizes", "10", "--methods", "bm25", "--seed", "2"])
+
+
+def test_prepare_without_data_explains(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "RAW_DIR", tmp_path / "bos")
+    (tmp_path / "bos").mkdir()
+    with pytest.raises(SystemExit, match="download"):
+        cli.main(["prepare"])

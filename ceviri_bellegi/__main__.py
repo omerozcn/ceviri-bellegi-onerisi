@@ -118,8 +118,12 @@ def cmd_scale(args):
     source, cleaned, _ = _cleaned_pairs()
     test = data.read_jsonl(PROCESSED_DIR / "test.jsonl")
     largest = len(cleaned) - len(test)
-    # prepare ile aynı seed ve sorgu sayısı: test kümesi aynı, bellekler iç içe kalır
-    memory, scale_test, _ = data.make_splits(cleaned, largest, len(test), args.seed)
+    seed = args.seed
+    if seed is None:
+        summary_path = RESULTS_DIR / "veri_ozeti.json"
+        seed = json.loads(summary_path.read_text(encoding="utf-8"))["seed"] if summary_path.exists() else 42
+    # prepare ile aynı seed ve sorgu sayısı: değerlendirme kümesi aynı, bellekler iç içe kalır
+    memory, scale_test, _ = data.make_splits(cleaned, largest, len(test), seed)
     if [t["src"] for t in scale_test] != [t["src"] for t in test]:
         raise SystemExit("Değerlendirme kümesi 'prepare' çıktısıyla uyuşmuyor; aynı --seed ile çalıştırın.")
     sizes = sorted({min(int(x), largest) if x != "all" else largest for x in args.sizes.split(",")})
@@ -208,7 +212,8 @@ def main(argv=None):
     p = sub.add_parser("scale", help="Deney 2'yi büyüyen bellek boyutlarıyla tekrarla")
     p.add_argument("--sizes", default="20000,50000,100000,200000,all")
     p.add_argument("--methods", default="default")
-    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--seed", type=int, default=None,
+                   help="Varsayılan: 'prepare' komutunun kullandığı seed (results/veri_ozeti.json)")
     p.set_defaults(func=cmd_scale)
 
     p = sub.add_parser("significance", help="Yöntem farkları için eşleştirilmiş bootstrap güven aralıkları")
