@@ -27,5 +27,6 @@ k = st.slider("Öneri sayısı", 1, 10, 5)
 if text.strip():
     memory, retriever = load(method)
     ids, scores = retriever.search([text], SRC_LANG, k=k)
-    st.table([{"skor": round(float(s), 3), "bellekteki kaynak": memory[i]["src"],
+    st.table([{"skor": round(float(s), 3), "bellekteki kaynak tümce": memory[i]["src"],
                "önerilen çeviri": memory[i]["tgt"]} for i, s in zip(ids[0], scores[0])])
+    st.caption("Skor olasılık değildir; yalnız bu sorgu içindeki sıralamayı belirler.")

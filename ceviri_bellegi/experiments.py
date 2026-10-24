@@ -1,12 +1,14 @@
-"""İki deney:
+"""Deneyler:
 
-1. Diller arası çift bulma (xling): İngilizce altyazı tümcesi sorgu olarak
-   verilir, bellekteki Türkçe tümceler arasında doğru çevirisi aranır.
-   Ölçüt: doğru çeviri çiftinin ilk 1/5/10 sonuçta bulunması (Recall@k) ve MRR.
+1. Diller arası erişim (xling): İngilizce altyazı tümcesi sorgu olarak
+   verilir, bellekteki Türkçe tümceler sıralanır. Her sorgunun tek ilgili
+   kaydı referans çevirisidir. Ölçüt: Recall@1/5/10 ve MRR@100.
 2. Çeviri belleği önerisi (tm): bellekte bulunmayan yeni bir İngilizce tümce
-   için bellekteki benzer İngilizce tümceler bulunur, Türkçe çevirileri öneri
-   olarak sunulur. Ölçüt: önerinin başvuru çevirisine chrF benzerliği ve
-   kaynak tarafı bulanık eşleşme oranı.
+   için bellekteki İngilizce tümceler sıralanır, Türkçe karşılıkları öneri
+   olarak sunulur. Ölçüt: önerinin referans çeviriye göre chrF değeri ve ilk
+   sıradaki bellek tümcesinin sorguya karakter düzeyinde benzerlik oranı.
+3. Bellek boyutu (tm-scale): 2. deney, aynı değerlendirme kümesiyle iç içe
+   büyüyen belleklerde tekrarlanır.
 """
 
 from __future__ import annotations

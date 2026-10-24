@@ -1,17 +1,16 @@
 # Sonuç raporu taslağı
 
-> Rapor, TÜBİTAK 2209-A Sonuç Raporu Formatı kullanılarak PDF olarak teslim edilecektir. Aşağıdaki başlıklar ders kurallarında istenen içeriği karşılamak için bir kontrol listesidir; bölüm adlarını ve sırasını resmî şablona göre uyarlayın.
+> Rapor, TÜBİTAK 2209-A Sonuç Raporu Formatı kullanılarak PDF olarak teslim edilecektir. Aşağıdaki başlıklar ders kurallarında istenen içeriği karşılamak için bir kontrol listesidir; bölüm adlarını ve sırasını resmî şablona göre uyarlayın. Terimler için [`terimler.md`](terimler.md) dosyasına bakın; parantez içindeki bölüm numaraları ders kitabına aittir.
 
 ## Kontrol listesi (ders kuralları)
 
 - [ ] Amaç ve kapsam
-- [ ] Kullanılan veri (kaynak, lisans, temizleme adımları ve sayıları — `results/veri_ozeti.json`)
-- [ ] Yöntem (her yöntemin kısa açıklaması ve kaynağı)
+- [ ] Kullanılan veri: kaynak, lisans, ön işlem adımları ve sayıları (`results/veri_ozeti.json`), veri beyanı
+- [ ] Yöntem: her yöntemin kısa açıklaması, ayarları ve kaynağı
 - [ ] Uygulama süreci
-- [ ] Sonuçlar (tablolar ve grafikler — `results/`)
-- [ ] Hata örnekleri `artifacts/ornekler.md` dosyasından seçilip rapora alıntılanır (depoya eklenmez)
-- [ ] Basit başlangıç yöntemiyle karşılaştırma (rastgele, BM25, karakter TF-IDF)
-- [ ] Hata örnekleri ve türleri
+- [ ] Sonuçlar: tablolar ve grafikler (`results/`)
+- [ ] Başvuru yöntemiyle karşılaştırma (rastgele sıralama; sözcüksel yöntemler olarak BM25 ve karakter TF-IDF)
+- [ ] Hata çözümlemesi: türler, sayılar, örnekler (`artifacts/ornekler.md` ve etiket dosyasından alıntı; depoya eklenmez)
 - [ ] Sınırlılıklar
 - [ ] Planlanan ile gerçekten yapılan işin ayrımı; tamamlanamayan adımlar, başarısız denemeler ve nedenleri
 - [ ] Her grup üyesinin katkısı
@@ -23,31 +22,58 @@
 ## Önerilen bölüm içerikleri
 
 ### Amaç ve kapsam
-`docs/proje_tanimi.md` içindeki problem, girdi, çıktı ve sınırlar.
+`docs/proje_tanimi.md` içindeki problem, girdi, çıktı ve sınırlar. Görevin bir bilgi erişimi görevi olarak tanımlandığı (16.1) ve sistemin çeviri üretmediği açıkça yazılır.
 
 ### Veri
-QED açıklaması, EN–TR çift sayısı, temizleme adımlarında atılan satır sayıları, bellek/test boyutları, 100 çiftin elle incelenmesinde bulunan hizalama hatası oranı.
+- QED v2.0a paralel derlemi; 482.964 satır çifti, ön işlem sonrası 387.970 çift. Atılan satırlar nedenlerine göre (`results/veri_ozeti.json`).
+- Ön işlem: Unicode NFC normalleştirmesi, Türkçeye duyarlı büyük/küçük harf dönüşümü (3.2.2), yinelenen kayıtların atılması (3.6.3).
+- Çeviri belleği (20.000) ve değerlendirme kümesi (1.000) boyutları; ayrımın tümce düzeyinde yapıldığı.
+- Veri beyanı tablosu (3.6.1): metin türü, hizalama yöntemi, lisans.
+- 100 çiftin elle etiketlenmesinde bulunan yanlış hizalanmış çift oranı.
 
 ### Yöntem
-BM25, karakter n-gram TF-IDF, çok dilli tümce vektörleri; Deney 1 ve Deney 2'nin kurgusu; ölçütler (Recall@k, MRR, chrF, bulanık eşleşme).
+- Başvuru yöntemi: rastgele sıralama (4.7.1).
+- Sözcüksel erişim: BM25 (16.4; kullanılan terim ağırlığı biçimi ve k₁ = 1,5, b = 0,75 belirtilir) ve karakter n-gram TF-IDF (5.2.2, 5.3).
+- Yoğun erişim: çok dilli tümce gömmeleriyle çift kodlayıcı düzeni (8.8.3, 16.5); MiniLM ve LaBSE. Gömmeler birim uzunlukta olduğu için iç çarpım ile kosinüs benzerliği aynıdır (16.5.2).
+- Ölçütler: Recall@k ve MRR@k (16.8; ilgili kayıt sayısının 1 olduğu belirtilir), chrF (17.9.2; derece 6, β = 2, boşluklar sayılmaz), karakter düzeyinde benzerlik oranı.
 
 ### Sonuçlar
-`results/sonuclar.md` içindeki tablolar ve `xling_recall.png`, `tm_chrf.png` grafikleri. Çalışma süreleri.
+`results/sonuclar.md` içindeki tablolar; `xling_recall.png`, `tm_chrf.png`, `tm_scale.png` grafikleri; çalışma süreleri. LaBSE'nin büyük bellek deneyinin GPU'da, diğerlerinin CPU'da çalıştırıldığı belirtilir.
 
-### Değerlendirme ve hata analizi
-Hata türleri tablosu (tür, sayı, örnek). Deney 2'de elle değerlendirilen 50 önerinin dağılımı.
+### Değerlendirme ve hata çözümlemesi
+- Hata türleri tablosu (`results/hata_turleri.csv`); türlerin tanımı için etiketleme yönergesi (3.7.1).
+- Baskın nedenin yanlış referans etiketi olduğu (4.7.3): yanlış hizalanmış çiftler ve yanlış dil.
+- Matematik içerikli sorgular alt grubu (4.7.3); örnek sayısının küçük olduğu belirtilir.
+- İlk etiketlemenin yapay zekâ ile yapıldığı; proje sahibinin bağımsız etiketlemesiyle ham uyum ve Cohen'in kappa katsayısı (3.7.2, 3.9, 17.9.3) (`results/etiket_uyumu.csv`).
+- Deney 2'de BM25 ile LaBSE arasındaki farkın küçük olduğu; eşleştirilmiş bootstrap (4.8.4) yapıldıysa güven aralığı, yapılmadıysa bunun açıkça yazılması.
+- Planlandıysa Deney 2'de 50 önerinin insan değerlendirmesi (17.10).
 
 ### Sınırlılıklar
-Tek dil çifti, otomatik hizalama gürültüsü, örneklenmiş bellek, gerçek çevirmenlerle kullanıcı testi yapılmaması, chrF'nin anlam eşdeğerliğini tam yansıtmaması.
+- Tek dil çifti; tek alan (eğitim videosu altyazıları).
+- Otomatik hizalamadan gelen yanlış referans etiketleri.
+- Tümce düzeyinde ayrım: aynı videodan tümceler bellekte ve değerlendirme kümesinde bulunabilir; bu, Deney 2'de başarıyı olduğundan yüksek gösterebilir (3.8, 17.6.1).
+- Geliştirme kümesi yok; BM25 parametreleri ayarlanmadı (4.7.1, 16.4.3).
+- chrF'nin kısmi karakter örtüşmesini ödüllendirmesi; yüksek chrF doğru çevirinin kanıtı değildir (17.9.2).
+- Gerçek çevirmenlerle kullanıcı testi yapılmadı.
 
 ### Planlanan ve yapılan
+
 | Planlanan | Durum | Not |
 |---|---|---|
-| | | |
+| Veri indirme ve ön işlem | Yapıldı | 387.970 çift kaldı |
+| 100 çiftin elle etiketlenmesi | Yapılacak | `python -m ceviri_bellegi sample` |
+| Başvuru ve sözcüksel yöntemler, Deney 1–2 | Yapıldı | |
+| Yoğun erişim (MiniLM, LaBSE), Deney 1–2 | Yapıldı | |
+| Bellek boyutu deneyi (Deney 2b) | Yapıldı | LaBSE bulut ortamında CPU'da 2 saatlik sınıra takıldı, proje sahibinin bilgisayarında GPU ile tamamlandı |
+| Hata çözümlemesi (79 sorgu) | İlk etiketleme yapıldı | Bağımsız ikinci etiketleme ve uyum hesabı yapılacak |
+| Deney 2'de 50 önerinin insan değerlendirmesi | Yapılacak | |
+| Eşleştirilmiş bootstrap | Yapılmadı | |
+| Belge düzeyinde ayrım | Yapılmadı | Hizalama XML'i video kimliklerini içeriyor; uygulanabilir |
 
 ### Katkılar ve yapay zekâ kullanımı
+
 | Üye | Katkı |
 |---|---|
-| | |
+| Ömer Özcan | |
 
-Üretken yapay zekâ: depo iskeleti, kod ve doküman taslakları üretken bir yapay zekâ aracıyla oluşturuldu; (diğer kullanımlar buraya).
+Üretken yapay zekâ kullanılan işler: depo iskeleti, kod ve testler, doküman taslakları, deneylerin bulut ortamında çalıştırılması, hata çözümlemesinde ilk etiketleme. Proje sahibinin yaptıkları: (buraya yazılacak; ör. LaBSE büyük bellek deneyinin çalıştırılması, etiketlerin bağımsız kontrolü, rapor metni).

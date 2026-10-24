@@ -62,7 +62,8 @@ def _scale_chart(rows: list[dict], path: Path) -> None:
         axes[0].plot(sizes, [float(r["chrF_ilk1"]) for _, r in series], marker="o", label=_short(spec))
         axes[1].plot(sizes, [100 * float(r[threshold_col]) for _, r in series], marker="o", label=_short(spec))
     axes[0].set_ylabel("chrF (1. öneri)")
-    axes[1].set_ylabel(f"Sorgu oranı (%), {threshold_col.replace('bulanik_eslesme', 'bulanık eşleşme ')}")
+    threshold = threshold_col.split(">=")[1]
+    axes[1].set_ylabel(f"Benzerlik oranı ≥ {threshold} olan sorgu (%)")
     all_sizes = sorted({int(r["bellek"]) for r in rows})
     for ax in axes:
         ax.set_xscale("log")
@@ -78,7 +79,7 @@ def _scale_chart(rows: list[dict], path: Path) -> None:
 
 
 def _xling_errors(predictions: Path, methods: list[str], n: int, seed: int) -> list[str]:
-    lines = ["## Deney 1 hata örnekleri (doğru çeviri ilk 5'te değil)", ""]
+    lines = ["## Deney 1 hata örnekleri (referans çeviri ilk 5 sonuçta değil)", ""]
     for spec in methods:
         path = predictions / f"xling_{safe_name(spec)}.jsonl"
         if not path.exists():
@@ -88,7 +89,7 @@ def _xling_errors(predictions: Path, methods: list[str], n: int, seed: int) -> l
         for r in random.Random(seed).sample(misses, min(n, len(misses))):
             rank = r["gold_rank"] or "ilk 100'de yok"
             lines += [f"- **Sorgu:** {r['query']}",
-                      f"  - Doğru çeviri (sıra: {rank}): {r['gold_tgt']}",
+                      f"  - Referans çeviri (sıra: {rank}): {r['gold_tgt']}",
                       f"  - 1. öneri: {r['top5'][0]['tgt']}", ""]
     return lines
 
@@ -103,7 +104,7 @@ def _tm_examples(predictions: Path, methods: list[str], n: int, seed: int) -> li
     lines = ["## Deney 2 örnekleri (aynı sorgu için yöntemlerin ilk önerisi)", ""]
     for q in picked:
         first = next(iter(per_method.values()))[q]
-        lines += [f"- **Sorgu:** {first['query']}", f"  - Başvuru çevirisi: {first['ref_tgt']}"]
+        lines += [f"- **Sorgu:** {first['query']}", f"  - Referans çeviri: {first['ref_tgt']}"]
         for spec, records in per_method.items():
             top = records[q]["suggestions"][0]
             lines.append(f"  - `{_short(spec)}` (chrF {top['chrf']}): {top['src']} → {top['tgt']}")
@@ -122,15 +123,17 @@ def build_report(results_dir: Path, artifacts_dir: Path, n_examples: int = 10, s
     xling_csv, tm_csv = results_dir / "xling_metrics.csv", results_dir / "tm_metrics.csv"
     if xling_csv.exists():
         rows = _read_csv(xling_csv)
-        _bar_chart(rows, ["R@1", "R@5", "R@10"], "Oran", "Deney 1: doğru çeviri çiftini bulma",
+        _bar_chart(rows, ["R@1", "R@5", "R@10"], "Recall@k", "Deney 1: referans çevirinin ilk k sonuçta bulunması",
                    results_dir / "xling_recall.png")
-        out += ["## Deney 1: diller arası çift bulma", "", markdown_table(rows), "",
+        out += ["## Deney 1: diller arası erişim", "",
+                "Her sorgunun tek ilgili kaydı vardır; Recall@k, referans çevirinin ilk k sonuçta bulunma oranıdır.", "",
+                markdown_table(rows), "",
                 "![Deney 1](xling_recall.png)", ""]
         examples += _xling_errors(predictions, [r["yontem"] for r in rows], n_examples, seed)
     if tm_csv.exists():
         rows = _read_csv(tm_csv)
         chrf_cols = [c for c in rows[0] if c.startswith("chrF")]
-        _bar_chart(rows, chrf_cols, "chrF", "Deney 2: önerinin başvuru çevirisine benzerliği",
+        _bar_chart(rows, chrf_cols, "chrF", "Deney 2: önerinin referans çeviriye göre chrF değeri",
                    results_dir / "tm_chrf.png")
         out += ["## Deney 2: çeviri belleği önerisi", "", markdown_table(rows), "",
                 "![Deney 2](tm_chrf.png)", ""]
@@ -140,13 +143,17 @@ def build_report(results_dir: Path, artifacts_dir: Path, n_examples: int = 10, s
         rows = _read_csv(scale_csv)
         _scale_chart(rows, results_dir / "tm_scale.png")
         out += ["## Deney 2b: bellek boyutunun etkisi", "",
-                "Aynı 1.000 test tümcesi; her bellek bir sonrakinin ilk kayıtlarıdır.", "",
+                "Aynı 1.000 değerlendirme tümcesi; her bellek bir sonrakinin ilk kayıtlarıdır.", "",
                 markdown_table(rows), "", "![Bellek boyutu](tm_scale.png)", ""]
     errors_csv = results_dir / "hata_turleri.csv"
     if errors_csv.exists():
-        out += ["## Deney 1 hata türleri (LaBSE, ilk 5'te bulunamayan sorgular)", "",
-                "İlk etiketleme üretken bir yapay zekâ aracıyla yapılmış, proje sahibi tarafından kontrol edilecektir.", "",
+        out += ["## Deney 1 hata çözümlemesi (LaBSE, referansı ilk 5'te bulunamayan sorgular)", "",
+                "Türler `docs/etiketleme_yonergesi.md` dosyasında tanımlıdır. İlk etiketleme üretken bir yapay zekâ aracıyla yapılmıştır.", "",
                 markdown_table(_read_csv(errors_csv)), ""]
+    agreement_csv = results_dir / "etiket_uyumu.csv"
+    if agreement_csv.exists():
+        out += ["### Etiketleyiciler arası uyum (yapay zekâ aracı ve proje sahibi, bağımsız etiketleme)", "",
+                "```", agreement_csv.read_text(encoding="utf-8").strip(), "```", ""]
     summary = results_dir / "sonuclar.md"
     summary.write_text("\n".join(out), encoding="utf-8")
     examples_path = artifacts_dir / "ornekler.md"

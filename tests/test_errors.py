@@ -3,7 +3,7 @@ import csv
 import pytest
 
 from ceviri_bellegi.data import write_jsonl
-from ceviri_bellegi.errors import export_failures, summarize
+from ceviri_bellegi.errors import agreement, cohen_kappa, export_blind, export_failures, read_labels, summarize
 
 
 def _predictions(path):
@@ -57,3 +57,39 @@ def test_reads_excel_semicolon_csv(tmp_path):
         writer.writerows(rows)
     summary = {r["tur"]: r for r in summarize(labels, tmp_path / "s.csv")}
     assert summary["yanlis_dil"]["sayi"] == 2
+
+
+def test_cohen_kappa_book_example():
+    # Kitap 3.9: 20 kararın 17'si aynı; A 10/10, B 9/11 → p_o = 0,85, p_e = 0,50, kappa = 0,70
+    first = ["istek"] * 10 + ["diger"] * 10
+    second = ["istek"] * 8 + ["diger"] * 2 + ["istek"] + ["diger"] * 9
+    observed, expected, kappa = cohen_kappa(first, second)
+    assert observed == pytest.approx(0.85)
+    assert expected == pytest.approx(0.50)
+    assert kappa == pytest.approx(0.70)
+
+
+def test_blind_copy_and_agreement(tmp_path):
+    preds, labels = tmp_path / "p.jsonl", tmp_path / "l.csv"
+    _predictions(preds)
+    export_failures(preds, labels)
+    rows = read_labels(labels)
+    rows[0]["tur"], rows[1]["tur"] = "hizalama_hatasi", "model_hatasi"
+    with open(labels, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    blind = tmp_path / "ikinci.csv"
+    assert export_blind(labels, blind) == 2
+    blind_rows = read_labels(blind)
+    assert all(r["tur"] == "" for r in blind_rows)  # ilk etiketler görünmemeli
+
+    blind_rows[0]["tur"], blind_rows[1]["tur"] = "hizalama_hatasi", "birden_cok_dogru"
+    with open(blind, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=list(blind_rows[0]))
+        writer.writeheader()
+        writer.writerows(blind_rows)
+    result = agreement(labels, blind, tmp_path / "uyum.csv")
+    assert result["ham_uyum"] == 0.5
+    assert result["uyusmazliklar"] == {("model_hatasi", "birden_cok_dogru"): 1}

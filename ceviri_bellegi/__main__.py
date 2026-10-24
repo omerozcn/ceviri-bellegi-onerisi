@@ -62,7 +62,7 @@ def cmd_scale(args):
     # prepare ile aynı seed ve sorgu sayısı: test kümesi aynı, bellekler iç içe kalır
     memory, scale_test, _ = data.make_splits(cleaned, largest, len(test), args.seed)
     if [t["src"] for t in scale_test] != [t["src"] for t in test]:
-        raise SystemExit("Test kümesi 'prepare' çıktısıyla uyuşmuyor; aynı --seed ile çalıştırın.")
+        raise SystemExit("Değerlendirme kümesi 'prepare' çıktısıyla uyuşmuyor; aynı --seed ile çalıştırın.")
     sizes = sorted({min(int(x), largest) if x != "all" else largest for x in args.sizes.split(",")})
     run_tm_scale(memory, test, _methods(args.methods), sizes, RESULTS_DIR, ARTIFACTS_DIR)
 
@@ -73,13 +73,27 @@ def cmd_errors(args):
         n = errors.export_failures(ARTIFACTS_DIR / "predictions" / f"xling_{safe_name(args.method)}.jsonl", labels)
         print(f"{n} hata yazıldı: {labels}")
         print("Türler: " + ", ".join(errors.ERROR_TYPES))
-    else:
-        if not labels.exists():
-            raise SystemExit(f"Etiket dosyası yok: {labels}\n"
-                             "Önce 'errors export' çalıştırıp 'tur' sütununu doldurun "
-                             "ya da etiketlenmiş dosyayı bu konuma koyun.")
+        return
+    if not labels.exists():
+        raise SystemExit(f"Etiket dosyası yok: {labels}\n"
+                         "Önce 'errors export' çalıştırıp 'tur' sütununu doldurun "
+                         "ya da etiketlenmiş dosyayı bu konuma koyun.")
+    second = labels.with_name(labels.stem + "_ikinci.csv")
+    if args.action == "summary":
         for row in errors.summarize(labels, RESULTS_DIR / "hata_turleri.csv"):
             print(f"{row['tur']:<18} {row['sayi']:>4}  {row['oran']:.1%}")
+    elif args.action == "blind":
+        if second.exists():
+            raise SystemExit(f"{second} zaten var; üzerine yazılmadı.")
+        n = errors.export_blind(labels, second)
+        print(f"{n} satırlık etiketsiz kopya: {second}\n"
+              "İlk etiketlere bakmadan 'tur' ve 'matematik' sütunlarını doldurun.")
+    else:
+        result = errors.agreement(labels, second, RESULTS_DIR / "etiket_uyumu.csv")
+        print(f"Örnek: {result['ornek']}  ham uyum: {result['ham_uyum']}  "
+              f"beklenen uyum: {result['beklenen_uyum']}  kappa: {result['kappa']}")
+        for (a, b), n in result["uyusmazliklar"].most_common():
+            print(f"  {a} → {b}: {n}")
 
 
 def cmd_report(args):
@@ -88,7 +102,7 @@ def cmd_report(args):
 
 
 def cmd_sample(args):
-    """Hizalama kalitesini elle incelemek için bellekten rastgele çiftler seçer."""
+    """Hizalama kalitesini elle etiketlemek için bellekten rastgele çiftler seçer."""
     import csv
     import random
 
@@ -120,7 +134,7 @@ def main(argv=None):
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=cmd_download)
 
-    p = sub.add_parser("prepare", help="Temizle ve bellek/test bölümlerini oluştur")
+    p = sub.add_parser("prepare", help="Ön işlemi uygula; çeviri belleğini ve değerlendirme kümesini ayır")
     p.add_argument("--memory-size", type=int, default=20000)
     p.add_argument("--n-queries", type=int, default=1000)
     p.add_argument("--seed", type=int, default=42)
@@ -138,16 +152,16 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=42)
     p.set_defaults(func=cmd_scale)
 
-    p = sub.add_parser("errors", help="Deney 1 hatalarını etiketleme için dışa aktar / say")
-    p.add_argument("action", choices=["export", "summary"])
+    p = sub.add_parser("errors", help="Deney 1 hata çözümlemesi: dışa aktar, say, etiketsiz kopya, uyum")
+    p.add_argument("action", choices=["export", "summary", "blind", "agreement"])
     p.add_argument("--method", default="dense:sentence-transformers/LaBSE")
     p.set_defaults(func=cmd_errors)
 
-    p = sub.add_parser("report", help="Tablo, grafik ve hata örneklerini üret")
+    p = sub.add_parser("report", help="Tablo, grafik ve hata çözümlemesi örneklerini üret")
     p.add_argument("--examples", type=int, default=10)
     p.set_defaults(func=cmd_report)
 
-    p = sub.add_parser("sample", help="Elle kalite kontrolü için rastgele çift örneği çıkar")
+    p = sub.add_parser("sample", help="Hizalama kalitesini elle etiketlemek için rastgele çift örneklemi çıkar")
     p.add_argument("-n", type=int, default=100)
     p.add_argument("--seed", type=int, default=0)
     p.set_defaults(func=cmd_sample)

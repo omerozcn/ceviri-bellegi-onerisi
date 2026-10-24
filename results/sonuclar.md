@@ -3,7 +3,9 @@
 Bu dosya `python -m ceviri_bellegi report` ile üretilir; elle düzenlemeyin.
 Hata örnekleri veri lisansı nedeniyle depoya eklenmez: `artifacts/ornekler.md`.
 
-## Deney 1: diller arası çift bulma
+## Deney 1: diller arası erişim
+
+Her sorgunun tek ilgili kaydı vardır; Recall@k, referans çevirinin ilk k sonuçta bulunma oranıdır.
 
 | yontem | R@1 | R@5 | R@10 | MRR@100 | sure_sn |
 |---|---|---|---|---|---|
@@ -29,7 +31,7 @@ Hata örnekleri veri lisansı nedeniyle depoya eklenmez: `artifacts/ornekler.md`
 
 ## Deney 2b: bellek boyutunun etkisi
 
-Aynı 1.000 test tümcesi; her bellek bir sonrakinin ilk kayıtlarıdır.
+Aynı 1.000 değerlendirme tümcesi; her bellek bir sonrakinin ilk kayıtlarıdır.
 
 | yontem | bellek | chrF_ilk1 | chrF_en_iyi5 | bulanik_eslesme_ort | bulanik_eslesme>=0.7 | arama_sure_sn |
 |---|---|---|---|---|---|---|
@@ -61,9 +63,9 @@ Aynı 1.000 test tümcesi; her bellek bir sonrakinin ilk kayıtlarıdır.
 
 ![Bellek boyutu](tm_scale.png)
 
-## Deney 1 hata türleri (LaBSE, ilk 5'te bulunamayan sorgular)
+## Deney 1 hata çözümlemesi (LaBSE, referansı ilk 5'te bulunamayan sorgular)
 
-İlk etiketleme üretken bir yapay zekâ aracıyla yapılmış, proje sahibi tarafından kontrol edilecektir.
+Türler `docs/etiketleme_yonergesi.md` dosyasında tanımlıdır. İlk etiketleme üretken bir yapay zekâ aracıyla yapılmıştır.
 
 | tur | aciklama | sayi | oran | matematik_icerikli |
 |---|---|---|---|---|
