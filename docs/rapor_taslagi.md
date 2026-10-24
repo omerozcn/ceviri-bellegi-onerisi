@@ -1,6 +1,6 @@
 # Sonuç raporu taslağı
 
-> Rapor, TÜBİTAK 2209-A Sonuç Raporu Formatı kullanılarak PDF olarak teslim edilecektir. Aşağıdaki başlıklar ders kurallarında istenen içeriği karşılamak için bir kontrol listesidir; bölüm adlarını ve sırasını resmî şablona göre uyarlayın. Terimler için [`terimler.md`](terimler.md) dosyasına bakın; parantez içindeki bölüm numaraları ders kitabına aittir.
+> Rapor TÜBİTAK 2209-A Sonuç Raporu Formatıyla PDF olarak teslim edilecek. Aşağıdaki başlıklar, ders kurallarının istediği içeriğin kontrol listesidir; bölüm adlarını ve sırasını resmî şablona göre uyarlayın. Terimler için [`terimler.md`](terimler.md) dosyasına bakın; parantez içindeki bölüm numaraları ders kitabına aittir.
 
 ## Kontrol listesi (ders kuralları)
 
@@ -26,7 +26,7 @@
 
 ### Veri
 - QED v2.0a paralel derlemi; Moses paketinde 482.964 hizalama birimi (545.034 İngilizce, 554.640 Türkçe tümce; 109.584 birim birden çok tümceyi birleştiriyor), 4.836 video. Ön işlem sonrası 387.970 çift, 4.691 video. Atılan satırlar nedenlerine göre ve paketin sha256 özeti `results/veri_ozeti.json` dosyasında.
-- Konu bildirimi e-postasında OPUS sayfasındaki “612.411 tümce” sayısı verildi; indirilen pakette bu sayı doğrulanamadı. Raporda indirilen paketteki sayılar kullanılır ve fark açıklanır.
+- Konu bildirimi e-postasında OPUS sayfasındaki "612.411 tümce" sayısı verildi; indirilen pakette bu sayı doğrulanamadı. Raporda indirilen paketteki sayılar kullanılır ve fark açıklanır.
 - Ön işlem: Unicode NFC normalleştirmesi, Türkçeye duyarlı büyük/küçük harf dönüşümü (3.2.2), yinelenen kayıtların atılması (3.6.3). Ham metin ayrı saklanır; normalleştirme yalnız dizinleme sırasında uygulanır (3.2.1).
 - Çeviri belleği (20.000) ve değerlendirme kümesi (1.000) boyutları; ayrımın tümce düzeyinde yapıldığı.
 - Veri beyanı tablosu (3.6.1): metin türü, hizalama yöntemi, lisans.
@@ -46,7 +46,7 @@
 - Baskın nedenin yanlış referans etiketi olduğu (4.7.3): yanlış hizalanmış çiftler ve yanlış dil.
 - Matematik içerikli sorgular alt grubu (4.7.3); örnek sayısının küçük olduğu belirtilir.
 - İlk etiketlemenin yapay zekâ ile yapıldığı; proje sahibinin bağımsız etiketlemesiyle ham uyum ve Cohen'in kappa katsayısı (3.7.2, 3.9, 17.9.3) (`results/etiket_uyumu.csv`).
-- Yöntem farklarının eşleştirilmiş bootstrap (4.8.4) güven aralıkları (`results/bootstrap.csv`); yeniden örnekleme birimi videodur. Aralığı sıfırı kapsayan farklar için “fark gösterilemedi” denir.
+- Yöntem farklarının eşleştirilmiş bootstrap (4.8.4) güven aralıkları (`results/bootstrap.csv`); yeniden örnekleme birimi videodur. Aralığı sıfırı kapsayan farklar için "fark gösterilemedi" denir.
 - Tümce düzeyinde ve video düzeyinde ayrımın karşılaştırılması (Deney 2c; 4.3.3, 17.6.1).
 - Planlandıysa Deney 2'de 50 önerinin insan değerlendirmesi (17.10).
 
@@ -64,8 +64,8 @@
 |---|---|---|
 | Veri indirme ve ön işlem | Yapıldı | 387.970 çift kaldı |
 | 100 çiftin elle etiketlenmesi | Yapılacak | `python -m ceviri_bellegi sample` |
-| Başvuru ve sözcüksel yöntemler, Deney 1–2 | Yapıldı | |
-| Yoğun erişim (MiniLM, LaBSE), Deney 1–2 | Yapıldı | |
+| Başvuru ve sözcüksel yöntemler, Deney 1 ve 2 | Yapıldı | |
+| Yoğun erişim (MiniLM, LaBSE), Deney 1 ve 2 | Yapıldı | |
 | Bellek boyutu deneyi (Deney 2b) | Yapıldı | LaBSE bulut ortamında CPU'da 2 saatlik sınıra takıldı, proje sahibinin bilgisayarında GPU ile tamamlandı |
 | Hata çözümlemesi (79 sorgu) | İlk etiketleme yapıldı | Bağımsız ikinci etiketleme ve uyum hesabı yapılacak |
 | Deney 2'de 50 önerinin insan değerlendirmesi | Yapılacak | |
@@ -78,4 +78,4 @@
 |---|---|
 | Ömer Özcan | |
 
-Üretken yapay zekâ kullanılan işler: depo iskeleti, kod ve testler, doküman taslakları, deneylerin bulut ortamında çalıştırılması, hata çözümlemesinde ilk etiketleme. Proje sahibinin yaptıkları: (buraya yazılacak; ör. LaBSE büyük bellek deneyinin çalıştırılması, etiketlerin bağımsız kontrolü, rapor metni).
+Üretken yapay zekâ kullanılan işler (raporda aracın adı ve sürümü yazılır): depo iskeleti, kod ve testler, doküman taslakları, deneylerin bulut ortamında çalıştırılması, hata çözümlemesinde ilk etiketleme. Proje sahibinin yaptıkları: (buraya yazılacak; ör. LaBSE büyük bellek deneyinin çalıştırılması, etiketlerin bağımsız kontrolü, rapor metni).

@@ -1,16 +1,16 @@
 # Eğitim altyazıları için çeviri belleği önerisi
 
-Doğal Dil İşleme dersi dönem projesi (2026). Öneri listesindeki **06 – Eski çeviriden uygun tümce önerme** konusuna dayanır.
+Doğal Dil İşleme dersi dönem projesi (2026). Öneri listesindeki 06 numaralı konuya ("Eski çeviriden uygun tümce önerme") dayanır.
 
-Çevirmen yeni bir İngilizce eğitim videosu altyazısını Türkçeye çevirirken sistem, daha önce çevrilmiş altyazıların oluşturduğu çeviri belleğinde benzer tümceleri arar ve Türkçe karşılıklarını başlangıç önerisi olarak sıralar. Görev bir **bilgi erişimi** görevidir: sorgu bir tümce, koleksiyon çeviri belleğidir; sistem çeviri üretmez, var olan kayıtları sıralar.
+Çevirmen yeni bir İngilizce eğitim videosu altyazısını Türkçeye çevirirken sistem, daha önce çevrilmiş altyazılardan oluşan çeviri belleğinde benzer tümceleri arar ve bunların Türkçe karşılıklarını başlangıç önerisi olarak sıralar. Görev bir bilgi erişimi görevidir: sorgu çevrilecek tümce, koleksiyon çeviri belleğidir.
 
 | | |
 |---|---|
-| **Girdi** | Çevrilecek bir İngilizce altyazı tümcesi (sorgu) |
-| **Çıktı** | Çeviri belleğinden en yüksek skorlu 5 kayıt: bellekteki İngilizce tümce, Türkçe karşılığı ve skor |
-| **Veri** | OPUS QED v2.0a paralel derlemi (AMARA eğitim videosu altyazıları), İngilizce–Türkçe; 482.964 hizalama biriminden (4.836 video) ön işlem sonrası örneklem |
-| **Karşılaştırma** | Sözcüksel erişim (BM25, karakter n-gram TF-IDF) ile çok dilli tümce gömmeleriyle yoğun erişim; rastgele sıralama başvuru yöntemi |
-| **Ölçüm** | Doğru çeviri çiftinin ilk 5 sonuçta bulunması (Recall@5), MRR; önerilerde chrF |
+| Girdi | Çevrilecek bir İngilizce altyazı tümcesi (sorgu) |
+| Çıktı | Çeviri belleğinden en yüksek skorlu 5 kayıt: bellekteki İngilizce tümce, Türkçe karşılığı ve skor |
+| Veri | OPUS QED v2.0a paralel derlemi (AMARA eğitim videosu altyazıları), İngilizce-Türkçe; 482.964 hizalama biriminden (4.836 video) ön işlem sonrası örneklem |
+| Karşılaştırma | Sözcüksel erişim (BM25, karakter n-gram TF-IDF) ile çok dilli tümce gömmeleriyle yoğun erişim; rastgele sıralama başvuru yöntemi |
+| Ölçüm | Doğru çeviri çiftinin ilk 5 sonuçta bulunması (Recall@5), MRR; önerilerde chrF |
 
 Ayrıntılı tanım ve iş planı: [`docs/proje_tanimi.md`](docs/proje_tanimi.md). Metinlerde ders kitabının terimleri kullanılır; eşleme tablosu: [`docs/terimler.md`](docs/terimler.md).
 
@@ -18,33 +18,43 @@ Ayrıntılı tanım ve iş planı: [`docs/proje_tanimi.md`](docs/proje_tanimi.md
 
 - Tek dil çifti: İngilizce → Türkçe.
 - Yalnız metin; ses, zamanlama veya video işlenmez.
-- Sistem çeviri **üretmez**; yalnız çeviri belleğinde var olan karşılıkları bulur ve sıralar.
+- Sistem yeni çeviri üretmez; çeviri belleğinde var olan karşılıkları bulup sıralar.
 - Eğitim veya ince ayar yapılmaz; ön eğitimli modeller olduğu gibi kullanılır.
 - Çeviri belleği varsayılan olarak 20.000 çifttir (`--memory-size` ile değiştirilebilir).
 
 ## Deneyler
 
-**Deney 1 – Doğru çeviri çiftini bulma (diller arası erişim).** Bellekten seçilen 1.000 İngilizce tümce sorgu olarak verilir; sistem bellekteki 20.000 Türkçe tümceyi sıralar. Her sorgunun tek ilgili kaydı, paralel derlemde onunla eşlenmiş Türkçe tümcedir. İlgili kayıt sayısı 1 olduğu için Recall@k, “ilgili kaydın ilk k sonuçta bulunma oranı”na eşittir. MRR@100, ilk 100 sonuç içinde ters sıra ortalamasıdır; ilgili kayıt ilk 100'de yoksa sorgu 0 katkı verir. Sözcüksel yöntemler burada yalnız iki dilde aynen geçen dizgilerden (sayı, özel ad, alıntı sözcük) yararlanabilir.
+### Deney 1: doğru çeviri çiftini bulma (diller arası erişim)
 
-**Deney 2 – Çeviri belleği önerisi.** Değerlendirme kümesindeki, bellekte bulunmayan 1.000 İngilizce tümce için bellekteki İngilizce tümceler sıralanır ve Türkçe karşılıkları öneri olarak sunulur. Önerinin, sorgunun referans çevirisine yakınlığı chrF ile ölçülür. İlk sıradaki bellek tümcesinin sorguya karakter düzeyinde benzerlik oranı da (çeviri belleği araçlarındaki “bulanık eşleşme yüzdesi”ne benzer) raporlanır.
+Bellekten seçilen 1.000 İngilizce tümce sorgu olarak verilir ve sistem bellekteki 20.000 Türkçe tümceyi sıralar. Her sorgunun tek ilgili kaydı, paralel derlemde onunla eşlenmiş Türkçe tümcedir. İlgili kayıt sayısı 1 olduğundan Recall@k, ilgili kaydın ilk k sonuçta bulunma oranına eşittir. MRR@100 ilk 100 sonuçtaki ters sıra ortalamasıdır; ilgili kayıt ilk 100'de yoksa sorgunun katkısı 0'dır. Sözcüksel yöntemler bu deneyde yalnız iki dilde aynen geçen dizgilerden (sayı, özel ad, alıntı sözcük) yararlanabilir.
 
-**Deney 2b – Bellek boyutu.** Deney 2 aynı değerlendirme kümesiyle, iç içe büyüyen belleklerde (20 bin → 387 bin çift) tekrarlanır.
+### Deney 2: çeviri belleği önerisi
 
-**Deney 2c – Video düzeyinde ayrım.** Ana deneylerde bellek ve değerlendirme kümesi tümce düzeyinde ayrılır; aynı videodan tümceler iki tarafa da düşebilir. Deney 2c'de videoların %10'u (469 video) yalnız değerlendirmeye ayrılır ve bellek kalan videolardan örneklenir. Böylece “bilinen videolardaki yeni tümceler” ile “hiç görülmemiş videolar” ayrı ölçülür.
+Değerlendirme kümesinde bellekte bulunmayan 1.000 İngilizce tümce vardır. Her biri için bellekteki İngilizce tümceler sıralanır ve Türkçe karşılıkları öneri olarak sunulur. Önerinin sorgunun referans çevirisine yakınlığını chrF ölçer. Ayrıca ilk sıradaki bellek tümcesinin sorguya karakter düzeyinde benzerlik oranı raporlanır; bu oran çeviri belleği araçlarındaki "bulanık eşleşme yüzdesi"ne benzer.
 
-**Belirsizlik.** Yöntem farkları için eşleştirilmiş bootstrap ile yüzde 95 güven aralığı hesaplanır (2.000 yeniden örnekleme). Aynı videodaki tümceler bağımsız olmadığı için yeniden örnekleme birimi videodur.
+### Deney 2b: bellek boyutu
+
+Deney 2, aynı değerlendirme kümesiyle ve iç içe büyüyen belleklerle (20 bin → 387 bin çift) tekrarlanır.
+
+### Deney 2c: video düzeyinde ayrım
+
+Ana deneylerde bellek ile değerlendirme kümesi tümce düzeyinde ayrılır, bu yüzden aynı videonun tümceleri iki tarafa da düşebilir. Deney 2c'de videoların %10'u (469 video) yalnız değerlendirmeye ayrılır, bellek kalan videolardan örneklenir. Böylece bilinen videolardaki yeni tümceler ile hiç görülmemiş videolar ayrı ayrı ölçülür.
+
+### Yöntemler ve belirsizlik
+
+Yöntem farklarının yüzde 95 güven aralığı eşleştirilmiş bootstrap ile hesaplanır (2.000 yeniden örnekleme). Aynı videodaki tümceler birbirinden bağımsız olmadığı için yeniden örnekleme birimi videodur.
 
 | Yöntem | Tür | Açıklama |
 |---|---|---|
 | `random` | Başvuru yöntemi | Rastgele sıralama; alt sınırı gösterir |
 | `bm25` | Sözcüksel erişim | Okapi BM25; terim ağırlığı ln((N−nₜ+0,5)/(nₜ+0,5)+1), k₁ = 1,5, b = 0,75 |
-| `char_tfidf` | Sözcüksel erişim | Karakter 2–4 gram TF-IDF (alt doğrusal terim sıklığı) ve kosinüs benzerliği |
+| `char_tfidf` | Sözcüksel erişim | Karakter 2-4 gram TF-IDF (alt doğrusal terim sıklığı) ve kosinüs benzerliği |
 | `dense:…/paraphrase-multilingual-MiniLM-L12-v2` | Yoğun erişim | Çok dilli tümce gömmesi (çift kodlayıcı), kosinüs benzerliği |
 | `dense:…/LaBSE` | Yoğun erişim | Çeviri çifti bulmaya yönelik eğitilmiş çok dilli tümce gömmesi, kosinüs benzerliği |
 
-BM25'in k₁ ve b değerleri yaygın varsayılanlardır; geliştirme kümesinde ayarlanmamıştır. Gömmeler birim uzunluğa normalleştirildiği için iç çarpım kosinüs benzerliğine eşittir. Skorlar olasılık değildir; yalnız aynı sorgu içindeki sıralama için anlamlıdır. Eşit skorda küçük kayıt numarası önce gelir.
+BM25'in k₁ ve b değerleri yaygın varsayılanlardır; geliştirme kümesinde ayarlanmadı. Gömmeler birim uzunluğa normalleştirildiği için iç çarpım kosinüs benzerliğine eşittir. Skorlar olasılık olarak okunamaz, yalnız aynı sorgunun adaylarını sıralar. Eşit skorda küçük kayıt numarası önce gelir.
 
-chrF, sacreBLEU ile hesaplanır: karakter n-gramlarında en yüksek derece 6, β = 2 (duyarlılığa daha çok ağırlık), boşluklar sayılmaz, sözcük n-gramı kullanılmaz; tümce düzeyinde hesaplanıp sorgular üzerinden ortalanır. Benzerlik oranı `difflib.SequenceMatcher` oranıdır (2·M / toplam uzunluk; düzenleme uzaklığı değildir).
+chrF sacreBLEU ile hesaplanır. Karakter n-gramlarında en yüksek derece 6'dır, β = 2 olduğu için duyarlılık daha ağır basar, boşluklar sayılmaz ve sözcük n-gramı kullanılmaz. Değer her tümce için ayrı hesaplanıp sorgular üzerinden ortalanır. Benzerlik oranı `difflib.SequenceMatcher` oranıdır (2·M / toplam uzunluk), düzenleme uzaklığıyla aynı ölçü sayılmamalıdır.
 
 ## Kurulum
 
@@ -102,7 +112,7 @@ streamlit run app.py
 pytest
 ```
 
-Otomatik indirme çalışmazsa [OPUS](https://opus.nlpl.eu) sitesinde QED derlemini bulup `en-tr` çifti için **Moses** biçimli zip dosyasını indirip `data/raw/` klasörüne koyun.
+Otomatik indirme çalışmazsa [OPUS](https://opus.nlpl.eu) sitesinden QED derleminin `en-tr` çifti için Moses biçimli zip dosyasını indirip `data/raw/` klasörüne koyun.
 
 ## Depo yapısı
 
@@ -126,9 +136,11 @@ data/, artifacts/ indirilen veri, gömme önbelleği, tahminler, hata örnekleri
 
 ## Sonuçlar
 
-Çalıştırma: QED v2.0a EN–TR, 20.000 çiftlik çeviri belleği, 1.000 sorgu, seed 42, 4 çekirdekli CPU (sürümler `results/ortam.json`); Deney 2b'nin LaBSE satırları GPU'da (`results/ortam_gpu.json`). Ön işlem sonrası 482.964 hizalama biriminden 387.970 çift kaldı (`results/veri_ozeti.json`). Bütün tablolar, grafikler ve güven aralıkları: [`results/sonuclar.md`](results/sonuclar.md).
+Çalıştırma: QED v2.0a EN-TR, 20.000 çiftlik çeviri belleği, 1.000 sorgu, seed 42, 4 çekirdekli CPU (sürümler `results/ortam.json`); Deney 2b'nin LaBSE satırları GPU'da (`results/ortam_gpu.json`). Ön işlem sonrası 482.964 hizalama biriminden 387.970 çift kaldı (`results/veri_ozeti.json`). Bütün tablolar, grafikler ve güven aralıkları: [`results/sonuclar.md`](results/sonuclar.md).
 
-**Deney 1 – doğru Türkçe karşılığı 20.000 aday arasından bulma** (yüksek olan daha iyi)
+### Deney 1: doğru Türkçe karşılığı 20.000 aday arasından bulma
+
+Yüksek değer daha iyidir.
 
 | Yöntem | R@1 | R@5 | R@10 | MRR@100 | Süre (sn)* |
 |---|---|---|---|---|---|
@@ -140,7 +152,9 @@ data/, artifacts/ indirilen veri, gömme önbelleği, tahminler, hata örnekleri
 
 \* İlk çalıştırmadaki süreler: dizinleme, gömme hesabı ve 1.000 sorgunun aranması dahil. Sonraki çalıştırmalarda gömmeler önbellekten okunduğu için CSV dosyalarındaki süreler daha kısadır.
 
-**Deney 2 – bellekte olmayan yeni tümce için öneri** (chrF: önerinin referans çeviriye göre değeri; benzerlik oranı: ilk sıradaki bellek tümcesinin sorguya karakter düzeyinde benzerliği)
+### Deney 2: bellekte olmayan yeni tümce için öneri
+
+chrF önerinin referans çeviriye göre değeridir; benzerlik oranı ilk sıradaki bellek tümcesinin sorguya karakter düzeyindeki benzerliğidir.
 
 | Yöntem | chrF (1. öneri) | chrF (ilk 5'in en iyisi) | Ort. benzerlik oranı | Benzerlik ≥ 0,7 olan sorgu |
 |---|---|---|---|---|
@@ -150,7 +164,9 @@ data/, artifacts/ indirilen veri, gömme önbelleği, tahminler, hata örnekleri
 | MiniLM (yoğun) | 15,44 | 21,63 | 0,356 | %1,5 |
 | LaBSE (yoğun) | 16,68 | 23,02 | 0,389 | %1,8 |
 
-**Deney 2b – bellek boyutunun etkisi** (aynı 1.000 değerlendirme tümcesi, iç içe büyüyen bellek; chrF, 1. öneri)
+### Deney 2b: bellek boyutunun etkisi
+
+Aynı 1.000 değerlendirme tümcesi, iç içe büyüyen bellek; değerler ilk önerinin chrF'idir.
 
 | Yöntem | 20 bin | 50 bin | 100 bin | 200 bin | 387 bin (tümü) |
 |---|---|---|---|---|---|
@@ -160,9 +176,13 @@ data/, artifacts/ indirilen veri, gömme önbelleği, tahminler, hata örnekleri
 | MiniLM (yoğun) | 15,44 | 16,70 | 17,86 | 18,94 | 20,05 |
 | LaBSE (yoğun) | 16,68 | **18,03** | **18,93** | **19,93** | **22,15** |
 
-Tüm bellekte sorguların %9,5–11,9'unda ilk sıradaki bellek tümcesinin benzerlik oranı 0,7'nin üzerinde (20 binde %1,5–3,4). LaBSE satırları, bulut ortamının CPU'sunda 2 saatlik iş sınırına takıldığı için proje sahibinin bilgisayarında GPU ile (NVIDIA RTX 3050 Ti; sürümler `results/ortam_gpu.json`), aynı veri paketiyle (sha256 aynı) üretildi; 20 binlik bellekteki sonuç CPU'daki çalıştırmayla birebir aynı. `arama_sure_sn` sütunu bu yüzden LaBSE için farklı donanımı yansıtır. Bu deneyde sorgu başına sonuç saklanmadığı için bootstrap yapılmadı.
+Tüm bellekte sorguların %9,5-11,9'unda ilk sıradaki bellek tümcesinin benzerlik oranı 0,7'yi geçiyor; 20 binlik bellekte bu oran %1,5-3,4.
 
-**Deney 2c – tümce düzeyinde ve video düzeyinde ayrım** (chrF, 1. öneri, 20 bin bellek)
+LaBSE satırları bulut ortamının CPU'sunda 2 saatlik iş sınırını aştığı için proje sahibinin bilgisayarında, GPU ile ve aynı veri paketiyle (sha256 aynı) üretildi; donanım ve sürümler `results/ortam_gpu.json` dosyasında. 20 binlik bellekteki sonuç CPU'daki çalıştırmayla birebir aynı. `arama_sure_sn` sütunu bu yüzden LaBSE için başka bir donanımı gösterir. Bu deneyde sorgu başına sonuç saklanmadığından bootstrap yapılmadı.
+
+### Deney 2c: tümce düzeyinde ve video düzeyinde ayrım
+
+İlk önerinin chrF'i, 20 bin bellek.
 
 | Yöntem | Tümce düzeyinde ayrım | Video düzeyinde ayrım |
 |---|---|---|
@@ -172,9 +192,11 @@ Tüm bellekte sorguların %9,5–11,9'unda ilk sıradaki bellek tümcesinin benz
 | MiniLM (yoğun) | 15,44 | 15,67 |
 | LaBSE (yoğun) | 16,68 | **16,67** |
 
-İki ayrımda bellek ve değerlendirme tümceleri farklı örneklemlerdir; sütunlar arasındaki farklar eşleştirilmiş değildir.
+İki ayrımın bellekleri ve değerlendirme tümceleri farklı örneklemlerden geldiği için sütunlar arasındaki farklar eşleştirilmiş bir karşılaştırma sayılmaz.
 
-**Eşleştirilmiş bootstrap** (yüzde 95 güven aralığı, video birimiyle 2.000 yeniden örnekleme; bütün çiftler `results/bootstrap.csv`)
+### Eşleştirilmiş bootstrap
+
+Yüzde 95 güven aralığı, video birimiyle 2.000 yeniden örnekleme. Bütün yöntem çiftleri `results/bootstrap.csv` dosyasında.
 
 | Deney | Karşılaştırma | Fark | %95 güven aralığı |
 |---|---|---|---|
@@ -185,7 +207,9 @@ Tüm bellekte sorguların %9,5–11,9'unda ilk sıradaki bellek tümcesinin benz
 | 2c (chrF) | LaBSE − BM25 | +0,61 | [−0,01, +1,26] |
 | 2c (chrF) | MiniLM − Karakter TF-IDF | +1,41 | [+0,89, +1,97] |
 
-**Deney 1 hata çözümlemesi** (LaBSE'nin ilk 5'te bulamadığı 79 sorgu; türler [`docs/etiketleme_yonergesi.md`](docs/etiketleme_yonergesi.md)'de tanımlı. İlk etiketleme üretken bir yapay zekâ aracıyla yapıldı; proje sahibinin bağımsız etiketlemesi ve aradaki uyum henüz raporlanmadı.)
+### Deney 1 hata çözümlemesi
+
+LaBSE'nin referansı ilk 5'te bulamadığı 79 sorgu incelendi. Türler [`docs/etiketleme_yonergesi.md`](docs/etiketleme_yonergesi.md) dosyasında tanımlı. İlk etiketleme üretken bir yapay zekâ aracıyla yapıldı; proje sahibinin bağımsız etiketlemesi ve iki etiketleme arasındaki uyum henüz raporlanmadı.
 
 | Tür | Sayı | Oran |
 |---|---|---|
@@ -195,19 +219,25 @@ Tüm bellekte sorguların %9,5–11,9'unda ilk sıradaki bellek tümcesinin benz
 | Sıralama hatası: referans doğru, model başka bir kaydı üste koymuş | 15 | %19,0 |
 | Birden çok geçerli karşılık: modelin ilk önerisi de geçerli çeviri | 4 | %5,1 |
 
-Gözlemler (elle etiketleme kontrol edilince kesinleşecek):
+### Gözlemler
 
-- **Deney 1:** Yoğun erişim sözcüksel erişimden çok daha iyi (LaBSE'de Recall@5 0,921, karakter TF-IDF'te 0,113). LaBSE'nin MiniLM'e üstünlüğü de güven aralığıyla destekleniyor.
-- **Hataların kaynağı:** LaBSE'nin hatalarının yarısından fazlası (43/79) yanlış referans etiketinden geliyor: paralel derlemdeki çift yanlış hizalanmış ya da hedef tümce Türkçe değil. Bu sorgularda hiçbir yöntem referansı bulamaz; ölçülen Recall@5, modelin gerçek başarısını olduğundan düşük gösterebilir.
-- **Deney 2:** Aynı dildeki erişimde BM25 ile LaBSE arasında bu veride ayırt edilebilir bir fark gösterilemedi (güven aralığı sıfırı kapsıyor). İkisi de MiniLM'den ve karakter TF-IDF'ten iyi. “Yoğun erişim her zaman daha iyidir” sonucu çıkarılamaz.
-- **Bellek boyutu:** Bellek büyüdükçe bütün yöntemler düzenli iyileşiyor, rastgele sıralama değişmiyor. Çeviri belleğinin yararı, bellekte sorguya gerçekten yakın tümceler bulunmasına bağlı. En büyük bellekte en yüksek değer LaBSE'de; bu boyut için güven aralığı hesaplanmadı.
-- **Video düzeyinde ayrım:** Görülmemiş videolarda sözcüksel yöntemlerin değeri düşerken (BM25 16,75 → 16,05; karakter TF-IDF 15,52 → 14,26) yoğun yöntemler hemen hemen aynı kalıyor. Aynı videodan gelen ortak kalıpların sözcüksel eşleşmeyi kolaylaştırdığı düşünülebilir; ancak iki ayrımın örneklemleri farklı olduğu için bu fark kesin değildir.
+Bu gözlemler elle etiketleme kontrol edildikten sonra kesinleşecek.
+
+Deney 1'de yoğun erişim sözcüksel erişimden çok daha iyi: Recall@5 LaBSE'de 0,921, karakter TF-IDF'te 0,113. LaBSE'nin MiniLM'den iyi olduğu da güven aralığıyla destekleniyor.
+
+LaBSE'nin hatalarının yarısından fazlası (43/79) yanlış referans etiketinden geliyor. Bu sorgularda paralel derlemdeki çift yanlış hizalanmış ya da hedef tümce Türkçe değil, dolayısıyla hiçbir yöntem referansı bulamaz. Ölçülen Recall@5 bu yüzden modelin gerçek başarısını olduğundan düşük gösterebilir.
+
+Deney 2'de, yani aynı dildeki erişimde, BM25 ile LaBSE arasında bu veride ayırt edilebilir bir fark gösterilemedi; güven aralığı sıfırı kapsıyor. İkisi de MiniLM'den ve karakter TF-IDF'ten iyi.
+
+Bellek büyüdükçe bütün yöntemler düzenli olarak iyileşiyor, rastgele sıralama ise değişmiyor. Çeviri belleğinin yararı, bellekte sorguya gerçekten yakın tümceler bulunmasına bağlı. En büyük bellekte en yüksek değer LaBSE'de, ama bu boyut için güven aralığı hesaplanmadı.
+
+Görülmemiş videolarda sözcüksel yöntemlerin değeri düşüyor (BM25 16,75 → 16,05; karakter TF-IDF 15,52 → 14,26), yoğun yöntemlerinki hemen hemen aynı kalıyor. Aynı videodaki ortak kalıplar sözcüksel eşleşmeyi kolaylaştırıyor olabilir. İki ayrımın örneklemleri farklı olduğu için bu fark kesin değil.
 
 ## Veri ve lisans
 
-QED derlemi OPUS üzerinden dağıtılır. İndirilen paketteki LICENSE dosyasına göre derlem Qatar Computing Research Institute'a aittir ("All rights reserved") ve **yalnız araştırma amacıyla** kullanıma açıktır. Bu nedenle veri ve veriden alınmış tümceler (tahmin dosyaları, hata örnekleri) depoya eklenmez; `download` komutu veriyi doğrudan OPUS'tan indirir. Depoda yalnız kod, ölçüm tabloları ve grafikler bulunur. Raporda yalnız hata çözümlemesi için kısa tümce örnekleri alıntılanır.
+QED derlemi OPUS üzerinden dağıtılır. İndirilen paketteki LICENSE dosyasına göre derlem Qatar Computing Research Institute'a aittir ("All rights reserved") ve yalnız araştırma amacıyla kullanılabilir. Bu yüzden veri ve veriden alınmış tümceler (tahmin dosyaları, hata örnekleri) depoya eklenmez; `download` komutu veriyi doğrudan OPUS'tan indirir. Depoda kod, ölçüm tabloları ve grafikler bulunur. Raporda yalnız hata çözümlemesi için kısa tümce örnekleri alıntılanır.
 
-**Sayılar hakkında:** OPUS sayfası İngilizce–Türkçe QED için 612.411 tümce gösterir. İndirilen Moses paketinde 482.964 hizalama birimi vardır; bunlar 545.034 İngilizce ve 554.640 Türkçe tümceyi kapsar (109.584 birim birden çok tümceyi birleştirir). Bu çalışmada paketteki sayılar kullanılır; 612.411 sayısı pakette doğrulanamamıştır. Paketin sha256 özeti `results/veri_ozeti.json` dosyasındadır.
+OPUS sayfası İngilizce-Türkçe QED için 612.411 tümce gösteriyor. İndirilen Moses paketinde ise 482.964 hizalama birimi var ve bunlar 545.034 İngilizce ile 554.640 Türkçe tümceyi kapsıyor; 109.584 birim birden çok tümceyi birleştiriyor. Bu çalışmada paketteki sayılar kullanıldı, çünkü 612.411 sayısı pakette doğrulanamadı. Paketin sha256 özeti `results/veri_ozeti.json` dosyasında.
 
 ## Kaynaklar
 
@@ -224,7 +254,7 @@ QED derlemi OPUS üzerinden dağıtılır. İndirilen paketteki LICENSE dosyası
 
 ## Üretken yapay zekâ kullanımı
 
-Deponun ilk iskeleti (kod yapısı, testler, README ve doküman taslakları) üretken bir yapay zekâ aracıyla oluşturulmuştur. Deneylerin çalıştırılması ve hata çözümlemesindeki ilk etiketleme de üretken bir yapay zekâ aracıyla yapıldı; etiketlerin kontrolü ve rapor metni proje sahibine aittir; yapay zekâ kullanımı sonuç raporunda ayrıca belirtilecektir.
+Kod, testler ve doküman taslakları üretken bir yapay zekâ aracının desteğiyle hazırlandı. Deneylerin bir kısmı ve hata çözümlemesindeki ilk etiketleme de bu araçla yapıldı. Etiketlerin kontrolü ve rapor metni proje sahibine aittir. Hangi işte hangi aracın kullanıldığı sonuç raporunda ayrıntılı olarak belirtilir.
 
 ## Katkılar
 
