@@ -1,0 +1,6 @@
+yontem,chrF_ilk1,chrF_en_iyi5,bulanik_eslesme_ort,bulanik_eslesme>=0.7,sure_sn
+random,10.92,15.88,0.243,0.0,0.1
+bm25,16.05,22.55,0.39,0.028,1.0
+char_tfidf,14.26,22.19,0.402,0.025,3.8
+dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2,15.67,21.59,0.34,0.019,144.8
+dense:sentence-transformers/LaBSE,16.67,22.5,0.381,0.024,474.4
