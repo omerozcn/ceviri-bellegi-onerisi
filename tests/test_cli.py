@@ -96,8 +96,25 @@ def test_full_workflow(workspace, capsys):
     assert (artifacts / "ornekler.md").exists()
 
     cli.main(["sample", "-n", "4"])
-    with open(workspace["processed"] / "elle_kontrol.csv", encoding="utf-8-sig") as f:
-        assert len(list(csv.DictReader(f))) == 4
+    sample_path = workspace["processed"] / "elle_kontrol.csv"
+    with open(sample_path, encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 4
+    with pytest.raises(SystemExit, match="Etiketlenmemiş"):  # boş etiketler sayılmaz
+        cli.main(["sample-summary"])
+    label_column = next(c for c in rows[0] if c.startswith("etiket"))
+    for row, label in zip(rows, ["dogru", "dogru", "kismen", "yanlis"]):
+        row[label_column] = label
+    rows[0]["not"] = "karakter kodlaması bozuk"
+    with open(sample_path, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    cli.main(["sample-summary"])
+    with open(results / "hizalama_kontrolu.csv", encoding="utf-8") as f:
+        counts = {r["olcu"]: int(r["sayi"]) for r in csv.DictReader(f)}
+    assert counts["etiket_dogru"] == 2 and counts["etiket_yanlis"] == 1
+    assert counts["not_kodlama"] == 1 and counts["toplam"] == 4
 
     capsys.readouterr()
     cli.main(["suggest", "In lesson 3 part 2 we study interest rates carefully.", "--method", "bm25", "-k", "2"])

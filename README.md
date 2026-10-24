@@ -89,7 +89,9 @@ python -m ceviri_bellegi significance
 python -m ceviri_bellegi report
 
 # Hizalama kalitesini elle etiketlemek için 100 rastgele çift → data/processed/elle_kontrol.csv
+# Etiketledikten sonra sayıları yaz → results/hizalama_kontrolu.csv
 python -m ceviri_bellegi sample -n 100
+python -m ceviri_bellegi sample-summary
 
 # Deney 2'yi büyüyen bellekle tekrarla (20 bin → tüm veri, ~2 saat CPU) → results/tm_scale.csv
 python -m ceviri_bellegi scale
@@ -219,13 +221,25 @@ LaBSE'nin referansı ilk 5'te bulamadığı 79 sorgu incelendi. Türler [`docs/e
 | Sıralama hatası: referans doğru, model başka bir kaydı üste koymuş | 15 | %19,0 |
 | Birden çok geçerli karşılık: modelin ilk önerisi de geçerli çeviri | 4 | %5,1 |
 
+### Hizalama kontrolü
+
+Bellekten rastgele seçilen 100 çift, [`docs/etiketleme_yonergesi.md`](docs/etiketleme_yonergesi.md) dosyasındaki ölçüte göre etiketlendi. Bu etiketleme de üretken bir yapay zekâ aracıyla yapıldı ve henüz proje sahibi tarafından kontrol edilmedi.
+
+| Etiket | Sayı |
+|---|---|
+| Doğru karşılık | 80 |
+| Kısmen (eksik ya da fazla içerik, anlam hatası) | 20 |
+| Yanlış (başka tümcenin çevirisi) | 0 |
+
+Hizalamayı etkilemeyen sorunlar: 4 çiftte bozuk karakter kodlaması (ţ, ý, đ gibi), 3 çiftte Türkçe karakter kullanılmamış, 1 çiftte HTML artığı. Sayılar `results/hizalama_kontrolu.csv` dosyasında.
+
 ### Gözlemler
 
 Bu gözlemler elle etiketleme kontrol edildikten sonra kesinleşecek.
 
 Deney 1'de yoğun erişim sözcüksel erişimden çok daha iyi: Recall@5 LaBSE'de 0,921, karakter TF-IDF'te 0,113. LaBSE'nin MiniLM'den iyi olduğu da güven aralığıyla destekleniyor.
 
-LaBSE'nin hatalarının yarısından fazlası (43/79) yanlış referans etiketinden geliyor. Bu sorgularda paralel derlemdeki çift yanlış hizalanmış ya da hedef tümce Türkçe değil, dolayısıyla hiçbir yöntem referansı bulamaz. Ölçülen Recall@5 bu yüzden modelin gerçek başarısını olduğundan düşük gösterebilir.
+LaBSE'nin hatalarının yarısından fazlası (43/79) yanlış referans etiketinden geliyor. Bu sorgularda paralel derlemdeki çift yanlış hizalanmış ya da hedef tümce Türkçe değil, dolayısıyla hiçbir yöntem referansı bulamaz. Ölçülen Recall@5 bu yüzden modelin gerçek başarısını olduğundan düşük gösterebilir. Rastgele 100 çiftte hiç yanlış hizalanmış çift çıkmaması, bu çiftlerin verinin genelinde seyrek olduğunu (100'de 0; yaklaşık üst sınır %3) ama modelin hataları arasında yoğunlaştığını gösteriyor.
 
 Deney 2'de, yani aynı dildeki erişimde, BM25 ile LaBSE arasında bu veride ayırt edilebilir bir fark gösterilemedi; güven aralığı sıfırı kapsıyor. İkisi de MiniLM'den ve karakter TF-IDF'ten iyi.
 

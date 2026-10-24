@@ -159,6 +159,41 @@ def cmd_errors(args):
             print(f"  {a} → {b}: {n}")
 
 
+ALIGNMENT_LABELS = ("dogru", "kismen", "yanlis")
+NOTE_KINDS = {"karakter kodlaması bozuk": "kodlama", "Türkçe karakter yok": "turkce_karakter_yok",
+              "HTML": "html_artigi"}
+
+
+def cmd_sample_summary(args):
+    """Elle etiketlenen hizalama örnekleminin sayılarını depoya girebilecek biçimde yazar."""
+    import csv
+    from collections import Counter
+
+    path = PROCESSED_DIR / "elle_kontrol.csv"
+    if not path.exists():
+        raise SystemExit(f"{path} yok; önce 'sample' komutunu çalıştırıp etiketleyin.")
+    rows = errors.read_labels(path)
+    label_column = next(c for c in rows[0] if c.startswith("etiket"))
+    labels = Counter(r[label_column].strip() for r in rows)
+    unknown = set(labels) - set(ALIGNMENT_LABELS)
+    if unknown:
+        raise SystemExit(f"Etiketlenmemiş ya da bilinmeyen etiket: {sorted(unknown)}")
+    annotators = Counter(r.get("etiketleyen", "").strip() or "belirtilmemiş" for r in rows)
+    summary = [{"olcu": f"etiket_{label}", "sayi": labels[label]} for label in ALIGNMENT_LABELS]
+    summary += [{"olcu": f"not_{key}", "sayi": sum(text in r.get("not", "") for r in rows)}
+                for text, key in NOTE_KINDS.items()]
+    summary += [{"olcu": f"etiketleyen: {name}", "sayi": n} for name, n in annotators.items()]
+    summary.append({"olcu": "toplam", "sayi": len(rows)})
+    out = RESULTS_DIR / "hizalama_kontrolu.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["olcu", "sayi"])
+        writer.writeheader()
+        writer.writerows(summary)
+    for row in summary:
+        print(f"{row['olcu']:<45} {row['sayi']}")
+
+
 def cmd_report(args):
     for path in build_report(RESULTS_DIR, ARTIFACTS_DIR, args.examples):
         print(f"Yazıldı: {path}")
@@ -234,6 +269,9 @@ def main(argv=None):
     p.add_argument("-n", type=int, default=100)
     p.add_argument("--seed", type=int, default=0)
     p.set_defaults(func=cmd_sample)
+
+    p = sub.add_parser("sample-summary", help="Etiketlenmiş hizalama örnekleminin sayılarını yaz")
+    p.set_defaults(func=cmd_sample_summary)
 
     p = sub.add_parser("suggest", help="Bir İngilizce tümce için çeviri önerisi göster")
     p.add_argument("text")

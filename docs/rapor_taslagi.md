@@ -30,7 +30,7 @@
 - Ön işlem: Unicode NFC normalleştirmesi, Türkçeye duyarlı büyük/küçük harf dönüşümü (3.2.2), yinelenen kayıtların atılması (3.6.3). Ham metin ayrı saklanır; normalleştirme yalnız dizinleme sırasında uygulanır (3.2.1).
 - Çeviri belleği (20.000) ve değerlendirme kümesi (1.000) boyutları; ayrımın tümce düzeyinde yapıldığı.
 - Veri beyanı tablosu (3.6.1): metin türü, hizalama yöntemi, lisans.
-- 100 çiftin elle etiketlenmesinde bulunan yanlış hizalanmış çift oranı.
+- 100 rastgele çiftin hizalama kontrolü (`results/hizalama_kontrolu.csv`): kimin etiketlediği belirtilir. Hata çözümlemesindeki %40 yanlış hizalama oranıyla karşılaştırılır.
 
 ### Yöntem
 - Başvuru yöntemi: rastgele sıralama (4.7.1).
@@ -63,7 +63,7 @@
 | Planlanan | Durum | Not |
 |---|---|---|
 | Veri indirme ve ön işlem | Yapıldı | 387.970 çift kaldı |
-| 100 çiftin elle etiketlenmesi | Yapılacak | `python -m ceviri_bellegi sample` |
+| 100 çiftin elle etiketlenmesi | İlk etiketleme yapıldı | Yapay zekâ ile etiketlendi: 80 doğru, 20 kısmen, 0 yanlış. Proje sahibinin kontrolü yapılacak |
 | Başvuru ve sözcüksel yöntemler, Deney 1 ve 2 | Yapıldı | |
 | Yoğun erişim (MiniLM, LaBSE), Deney 1 ve 2 | Yapıldı | |
 | Bellek boyutu deneyi (Deney 2b) | Yapıldı | LaBSE bulut ortamında CPU'da 2 saatlik sınıra takıldı, proje sahibinin bilgisayarında GPU ile tamamlandı |

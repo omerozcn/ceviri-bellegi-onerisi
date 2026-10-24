@@ -36,3 +36,13 @@ Her satır için sorular sırayla sorulur ve ilk "evet" yanıtı türü belirler
 ## Uyumun ölçülmesi
 
 İlk etiketleme üretken bir yapay zekâ aracıyla yapıldı. Uyumu ölçebilmek için ikinci etiketleyici, ilk etiketlere bakmadan kendi etiketlerini ayrı bir kopyaya yazar (`python -m ceviri_bellegi errors blind`). Ham uyum ve Cohen'in kappa katsayısı (kitap, 3.9) bu bağımsız etiketler üzerinden hesaplanır. Uyuşmazlıklar tartışılıp ortak karara varıldıktan sonraki etiketler ayrı raporlanır. Tartışma sonrası etiketlerin birbirini tutması, ilk bağımsız kararların uyumunu ölçmez (kitap, 3.7.2).
+
+## Hizalama kontrolü (100 rastgele çift)
+
+`python -m ceviri_bellegi sample` ile bellekten seçilen 100 çiftin her biri bir etiket alır:
+
+- `dogru`: Türkçe tümce İngilizcenin karşılığıdır ve anlam büyük ölçüde korunmuştur. Serbest ya da kusurlu çeviri bu etiketi değiştirmez.
+- `kismen`: Karşılık vardır, ama eksik veya fazladan içerik ya da anlamı değiştiren bir hata (kişi, koşul, sayı) bulunur.
+- `yanlis`: Türkçe tümce başka bir tümcenin çevirisidir ya da ilgisizdir.
+
+Hizalamayı etkilemeyen veri sorunları `not` sütununa yazılır: bozuk karakter kodlaması, Türkçe karakter kullanılmaması, HTML artığı. `etiketleyen` sütunu etiketi kimin verdiğini gösterir. Sayılar `python -m ceviri_bellegi sample-summary` ile `results/hizalama_kontrolu.csv` dosyasına yazılır.
