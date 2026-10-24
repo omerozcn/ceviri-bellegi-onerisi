@@ -1,6 +1,6 @@
 yontem,R@1,R@5,R@10,MRR@100,sure_sn
-random,0.0,0.0,0.001,0.0004,0.8
-bm25,0.028,0.077,0.105,0.0529,0.9
-char_tfidf,0.062,0.113,0.136,0.0887,4.0
-dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2,0.785,0.854,0.878,0.8175,120.8
-dense:sentence-transformers/LaBSE,0.881,0.921,0.933,0.9,325.3
+random,0.0,0.0,0.001,0.0004,0.4
+bm25,0.028,0.079,0.105,0.0529,0.9
+char_tfidf,0.062,0.113,0.136,0.0887,3.5
+dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2,0.785,0.854,0.878,0.8175,0.1
+dense:sentence-transformers/LaBSE,0.881,0.921,0.933,0.9,5.1

@@ -19,7 +19,7 @@ Görev bir **bilgi erişimi** görevi olarak tanımlanır: sorgu çevrilecek tü
 
 ## Veri
 
-OPUS QED v2.0a (QCRI Educational Domain / AMARA) paralel derleminin İngilizce–Türkçe Moses biçimli sürümü. Ham dosya `data/raw/` altında olduğu gibi korunur; işlenmiş kayıtlar `data/processed/` altına ayrı yazılır.
+OPUS QED v2.0a (QCRI Educational Domain / AMARA) paralel derleminin İngilizce–Türkçe Moses biçimli sürümü. Ham dosya `data/raw/` altında olduğu gibi korunur; işlenmiş kayıtlar `data/processed/` altına ayrı yazılır. Paketteki hizalama dosyası (`QED.en-tr.xml`) her satırı bir videoya bağlar; video kimliği kayıtlarla birlikte taşınır.
 
 Ön işlem adımları:
 
@@ -28,7 +28,7 @@ OPUS QED v2.0a (QCRI Educational Domain / AMARA) paralel derleminin İngilizce�
 3. Kaynak ve hedef karakter uzunluğu oranı 2,5'i geçen çiftler (olası yanlış hizalanmış çift) atılır.
 4. Çevrilmemiş (kaynakla aynı) satırlar atılır.
 5. **Yinelenen kayıtlar:** Tokenleştirmeden sonra yalnız noktalama veya büyük/küçük harf farkıyla ayrılan tümceler, her iki dilde de ilk görülen dışında atılır. Böylece aynı tümce hem çeviri belleğinde hem değerlendirme kümesinde bulunamaz.
-6. Sabit tohumla (seed = 42) çeviri belleği ve değerlendirme kümesi ayrılır.
+6. Sabit tohumla (seed = 42) çeviri belleği ve değerlendirme kümesi ayrılır. Ana ayrım tümce düzeyindedir; ek olarak video düzeyinde bir ayrım kurulur: videoların %10'u (469 video) yalnız değerlendirmeye ayrılır, bellek kalan videolardan örneklenir.
 
 Her adımda atılan satır sayısı `results/veri_ozeti.json` dosyasına yazılır. Hizalama kalitesini ölçmek için bellekten rastgele 100 çift (`python -m ceviri_bellegi sample`) elle etiketlenecektir.
 
@@ -36,7 +36,7 @@ Her adımda atılan satır sayısı `results/veri_ozeti.json` dosyasına yazıl�
 
 | | |
 |---|---|
-| Kaynak | OPUS QED v2.0a, `en-tr` Moses paketi (482.964 satır çifti) |
+| Kaynak | OPUS QED v2.0a, `en-tr` Moses paketi: 482.964 hizalama birimi, 4.836 video. Birimlerin 109.584'ü birden çok tümceyi birleştirir (545.034 İngilizce, 554.640 Türkçe tümce). OPUS sayfası 612.411 tümce gösterir; bu sayı indirilen pakette doğrulanamadı |
 | Metin türü | Eğitim videoları ve konuşmaların gönüllü altyazıları (matematik, fen, TED benzeri konuşmalar, bazı dizi/film altyazıları) |
 | Hizalama | Otomatik tümce hizalaması; yanlış hizalanmış çiftler içerir |
 | Lisans | Yalnız araştırma amacıyla kullanım; tüm hakları QCRI'ye ait. Veri depoya eklenmez |
@@ -55,8 +55,10 @@ Her adımda atılan satır sayısı `results/veri_ozeti.json` dosyasına yazıl�
 - **Deney 1 (öneri listesindeki ölçüt):** İngilizce tümce sorgu, bellekteki 20.000 Türkçe tümce aday. Her sorgunun tek ilgili kaydı, paralel derlemdeki Türkçe karşılığıdır. Ölçütler: Recall@1/5/10 (ilk k sonuçtaki duyarlılık; ilgili kayıt sayısı 1 olduğu için ilgili kaydın ilk k'da bulunma oranına eşittir) ve MRR@100 (ters sıra ortalaması).
 - **Deney 2 (gerçek kullanım):** Bellekte olmayan yeni tümce için aynı dilde (İngilizce–İngilizce) erişim. İlk önerinin ve ilk 5 önerinin en iyisinin, sorgunun referans çevirisine chrF değeri; ilk sıradaki bellek tümcesinin sorguya karakter düzeyinde benzerlik oranı.
 - **Deney 2b:** Deney 2'nin iç içe büyüyen belleklerle (20 bin → 387 bin) tekrarı.
+- **Deney 2c:** Deney 2'nin video düzeyinde ayrımla tekrarı; değerlendirme tümceleri bellekte hiç bulunmayan videolardan gelir. “Aynı kaynaktaki yeni tümceler” ile “yeni kaynaklar” ayrı ölçülür (kitap, 4.3.3).
+- **Belirsizlik:** Yöntem farkları için eşleştirilmiş bootstrap (kitap, 4.8.4) ile yüzde 95 güven aralıkları; aynı videodaki tümceler bağımsız olmadığı için yeniden örnekleme birimi videodur.
 - **Hata çözümlemesi:** LaBSE'nin Deney 1'de ilk 5'te bulamadığı sorgular, [`etiketleme_yonergesi.md`](etiketleme_yonergesi.md)'deki türlere göre etiketlenir. İlk etiketleme yapay zekâ ile yapıldığı için proje sahibi bağımsız olarak yeniden etiketler; iki etiketleme arasındaki etiketleyiciler arası uyum (ham uyum ve Cohen'in kappa katsayısı) raporlanır. Matematik içerikli sorgular ayrı bir alt grup olarak incelenir.
-- **Planlanan:** Deney 2'de 50 önerinin "kullanılabilir / kısmen / kullanılamaz" diye insan değerlendirmesi; yöntem farkları için eşleştirilmiş bootstrap.
+- **Planlanan:** Deney 2'de 50 önerinin "kullanılabilir / kısmen / kullanılamaz" diye insan değerlendirmesi.
 
 ## İş planı (23 Ekim – 22 Aralık 2026)
 
@@ -72,7 +74,7 @@ Her adımda atılan satır sayısı `results/veri_ozeti.json` dosyasına yazıl�
 ## Riskler ve sınırlılıklar
 
 - **Yanlış hizalanmış çiftler:** QED otomatik hizalanmıştır; yanlış referans etiketi, ölçülen başarıyı düşürür. Ön işlem kuralları ve elle etiketleme ile oranı raporlanacaktır.
-- **Belge düzeyinde ayrım yok:** Çeviri belleği ile değerlendirme kümesi tümce düzeyinde rastgele ayrılmıştır. Aynı videodan gelen tümceler iki tarafa da düşebilir; bu, Deney 2'de başarıyı olduğundan yüksek gösterebilir. Moses dosyalarında video kimliği yoktur, ancak paketteki hizalama dosyası (`QED.en-tr.xml`) 482.964 satırın her birini 4.836 videodan birine bağlar. Belge düzeyinde ayrım bu bilgiyle kurulabilir; şu anki sonuçlarda kullanılmamıştır.
-- **Ayar seçimi:** BM25 parametreleri geliştirme kümesinde ayarlanmamış, yaygın varsayılanlar kullanılmıştır. Ayrı bir geliştirme kümesi yoktur; değerlendirme kümesinde sonuçlara bakılarak yöntem değiştirilmemiştir.
+- **Tümce düzeyinde ayrım:** Ana deneylerde aynı videodan gelen tümceler hem bellekte hem değerlendirme kümesinde bulunabilir; bu, Deney 2'de başarıyı olduğundan yüksek gösterebilir. Etkisi Deney 2c'de video düzeyinde ayrımla ölçülür. Bellek boyutu deneyi (2b) yalnız tümce düzeyinde yapılmıştır.
+- **Ayar seçimi:** BM25 parametreleri geliştirme kümesinde ayarlanmamış, yaygın varsayılanlar kullanılmıştır. Ayrı bir geliştirme kümesi yoktur. Değerlendirme sonuçları görüldükten sonra yöntemlerin ayarları değiştirilmemiştir; yapılan değişiklikler ölçüm ve raporlama düzeltmeleridir (eşit skor kuralı, benzerlik oranındaki `autojunk` hatası) ve bütün yöntemler bu düzeltmelerle yeniden çalıştırılmıştır.
 - **Hesaplama:** LaBSE CPU'da yavaştır. Gömmeler önbelleğe alınır; büyük bellek deneyi GPU'da çalıştırılmıştır.
 - **Lisans:** Veri yeniden dağıtılmaz; depoda yalnız indirme kodu bulunur.

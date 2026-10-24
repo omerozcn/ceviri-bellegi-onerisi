@@ -1,0 +1,13 @@
+{
+  "python": "3.13.17",
+  "platform": "Linux-6.18.44-fc-v153-x86_64-with-glibc2.39",
+  "aygit": "cpu",
+  "paketler": {
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "sacrebleu": "2.6.0",
+    "torch": "2.14.1+cpu",
+    "sentence-transformers": "6.2.0"
+  }
+}

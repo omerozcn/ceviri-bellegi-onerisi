@@ -5,6 +5,12 @@ from ceviri_bellegi.metrics import fuzzy_match, gold_ranks, mrr, recall_at
 from ceviri_bellegi.retrievers import BM25Retriever, CharTfidfRetriever, build_retriever, top_k
 
 
+def test_top_k_breaks_ties_by_index():
+    ids, scores = top_k(np.array([[0.0, 0.5, 0.0, 0.0, 0.5]]), 3)
+    assert ids.tolist() == [[1, 4, 0]]
+    assert scores.tolist() == [[0.5, 0.5, 0.0]]
+
+
 def test_top_k_sorted():
     ids, scores = top_k(np.array([[0.1, 0.9, 0.5, 0.7]]), 3)
     assert ids.tolist() == [[1, 3, 2]]
@@ -46,3 +52,5 @@ def test_metrics():
     assert recall_at(ranks, 5) == pytest.approx(2 / 3)
     assert mrr(ranks) == pytest.approx((1 + 0.5) / 3)
     assert fuzzy_match("abc", "abc") == 1.0
+    long_text = "the same words repeated in a long subtitle line " * 6  # 200 karakterden uzun
+    assert fuzzy_match(long_text, long_text + "x") > 0.99

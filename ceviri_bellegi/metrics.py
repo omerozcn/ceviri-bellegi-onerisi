@@ -31,5 +31,8 @@ def chrf(hypothesis: str, reference: str) -> float:
 
 
 def fuzzy_match(a: str, b: str) -> float:
-    """Çeviri belleği araçlarındaki 'bulanık eşleşme yüzdesi'ne benzer karakter oranı (0-1)."""
-    return SequenceMatcher(None, a.lower(), b.lower()).ratio()
+    """Karakter düzeyinde benzerlik oranı (0-1): 2·M / (|a| + |b|), M ortak blokların
+    toplam uzunluğu. Çeviri belleği araçlarındaki 'bulanık eşleşme yüzdesi'ne benzer;
+    düzenleme uzaklığı değildir. autojunk kapalıdır: açıkken 200 karakterden uzun
+    metinlerde sık karakterler yok sayılır ve oran olduğundan düşük çıkar."""
+    return SequenceMatcher(None, a.lower(), b.lower(), autojunk=False).ratio()

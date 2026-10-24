@@ -18,12 +18,20 @@ from .normalize import normalize, tokenize
 
 
 def top_k(scores: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
-    """Her satırdaki en yüksek k skoru, büyükten küçüğe sıralı döndürür."""
-    k = min(k, scores.shape[1])
-    part = np.argpartition(-scores, k - 1, axis=1)[:, :k]
-    part_scores = np.take_along_axis(scores, part, axis=1)
-    order = np.argsort(-part_scores, axis=1, kind="stable")
-    return np.take_along_axis(part, order, axis=1), np.take_along_axis(part_scores, order, axis=1)
+    """Her satırdaki en yüksek k skoru büyükten küçüğe döndürür. Eşit skorlarda
+    küçük kayıt numarası önce gelir; sıralama böylece tanımlı ve tekrarlanabilir olur."""
+    n_rows, n_docs = scores.shape
+    k = min(k, n_docs)
+    ids = np.empty((n_rows, k), dtype=np.int64)
+    top = np.empty((n_rows, k), dtype=scores.dtype)
+    for r, row in enumerate(scores):
+        kth = np.partition(row, n_docs - k)[n_docs - k]
+        above = np.flatnonzero(row > kth)
+        ties = np.flatnonzero(row == kth)[:k - len(above)]
+        chosen = np.concatenate([above, ties])
+        order = np.lexsort((chosen, -row[chosen]))
+        ids[r], top[r] = chosen[order], row[chosen][order]
+    return ids, top
 
 
 def _identity(tokens: list[str]) -> list[str]:
@@ -54,7 +62,7 @@ class Retriever:
 
 
 class RandomRetriever(Retriever):
-    """Alt sınır: belleği rastgele sıralar."""
+    """Başvuru yöntemi: belleği rastgele sıralar."""
 
     name = "random"
 
@@ -73,7 +81,11 @@ class RandomRetriever(Retriever):
 
 
 class BM25Retriever(Retriever):
-    """Sözcük temelli Okapi BM25 (seyrek matrislerle)."""
+    """Sözcüksel erişim: Okapi BM25 (seyrek matrislerle).
+
+    Terim ağırlığı ln((N - n_t + 0,5) / (n_t + 0,5) + 1) biçimindedir; bu varyant
+    negatif olmaz. Sorgu terimleri bir kez sayılır. k1 ve b yaygın varsayılanlardır,
+    geliştirme kümesinde ayarlanmamıştır."""
 
     name = "bm25"
 
@@ -104,7 +116,8 @@ class BM25Retriever(Retriever):
 
 
 class CharTfidfRetriever(Retriever):
-    """Karakter n-gram TF-IDF ve kosinüs benzerliği (bulanık eşleşme)."""
+    """Sözcüksel erişim: karakter n-gram TF-IDF (alt doğrusal terim sıklığı) ve
+    kosinüs benzerliği. Ters belge sıklığı yalnız bellekten öğrenilir."""
 
     name = "char_tfidf"
 
@@ -125,7 +138,9 @@ class CharTfidfRetriever(Retriever):
 
 
 class DenseRetriever(Retriever):
-    """Hazır çok dilli tümce vektörleri (sentence-transformers) ve kosinüs benzerliği."""
+    """Yoğun erişim: ön eğitimli çok dilli tümce gömmeleri (sentence-transformers),
+    çift kodlayıcı düzeni. Gömmeler birim uzunluğa normalleştirildiği için iç
+    çarpım kosinüs benzerliğine eşittir."""
 
     def __init__(self, model_name: str, cache_dir: Path | None = None, batch_size: int = 64):
         self.model_name = model_name

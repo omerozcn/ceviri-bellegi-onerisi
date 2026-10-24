@@ -94,14 +94,15 @@ def _xling_errors(predictions: Path, methods: list[str], n: int, seed: int) -> l
     return lines
 
 
-def _tm_examples(predictions: Path, methods: list[str], n: int, seed: int) -> list[str]:
+def _tm_examples(predictions: Path, methods: list[str], n: int, seed: int, name: str = "tm") -> list[str]:
     per_method = {spec: read_jsonl(p) for spec in methods
-                  if (p := predictions / f"tm_{safe_name(spec)}.jsonl").exists()}
+                  if (p := predictions / f"{name}_{safe_name(spec)}.jsonl").exists()}
     if not per_method:
         return []
     n_queries = len(next(iter(per_method.values())))
     picked = random.Random(seed).sample(range(n_queries), min(n, n_queries))
-    lines = ["## Deney 2 örnekleri (aynı sorgu için yöntemlerin ilk önerisi)", ""]
+    title = "Deney 2c örnekleri (video ayrımı)" if name == "tm_video" else "Deney 2 örnekleri"
+    lines = [f"## {title}: aynı sorgu için yöntemlerin ilk önerisi", ""]
     for q in picked:
         first = next(iter(per_method.values()))[q]
         lines += [f"- **Sorgu:** {first['query']}", f"  - Referans çeviri: {first['ref_tgt']}"]
@@ -138,6 +139,24 @@ def build_report(results_dir: Path, artifacts_dir: Path, n_examples: int = 10, s
         out += ["## Deney 2: çeviri belleği önerisi", "", markdown_table(rows), "",
                 "![Deney 2](tm_chrf.png)", ""]
         examples += _tm_examples(predictions, [r["yontem"] for r in rows], n_examples, seed)
+    video_csv = results_dir / "tm_video_metrics.csv"
+    if video_csv.exists() and tm_csv.exists():
+        sentence = {r["yontem"]: r for r in _read_csv(tm_csv)}
+        rows = [{"yontem": r["yontem"],
+                 "chrF_ilk1_tumce_ayrimi": sentence.get(r["yontem"], {}).get("chrF_ilk1", "—"),
+                 "chrF_ilk1_video_ayrimi": r["chrF_ilk1"],
+                 "benzerlik>=0.7_tumce_ayrimi": sentence.get(r["yontem"], {}).get("bulanik_eslesme>=0.7", "—"),
+                 "benzerlik>=0.7_video_ayrimi": r["bulanik_eslesme>=0.7"]}
+                for r in _read_csv(video_csv)]
+        out += ["## Deney 2c: tümce düzeyinde ve video düzeyinde ayrım", "",
+                "Video ayrımında değerlendirme tümceleri, çeviri belleğinde hiç tümcesi bulunmayan videolardan alınır.", "",
+                markdown_table(rows), ""]
+        examples += _tm_examples(predictions, [r["yontem"] for r in rows], n_examples, seed, name="tm_video")
+    bootstrap_csv = results_dir / "bootstrap.csv"
+    if bootstrap_csv.exists():
+        out += ["## Eşleştirilmiş bootstrap (yüzde 95 güven aralığı)", "",
+                "Fark = yöntem A − yöntem B. Aralık sıfırı kapsıyorsa iki yöntem arasında bu veride ayırt edilebilir bir fark gösterilememiştir.", "",
+                markdown_table(_read_csv(bootstrap_csv)), ""]
     scale_csv = results_dir / "tm_scale.csv"
     if scale_csv.exists():
         rows = _read_csv(scale_csv)

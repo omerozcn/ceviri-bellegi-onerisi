@@ -8,7 +8,7 @@ Doğal Dil İşleme dersi dönem projesi (2026). Öneri listesindeki **06 – Es
 |---|---|
 | **Girdi** | Çevrilecek bir İngilizce altyazı tümcesi (sorgu) |
 | **Çıktı** | Çeviri belleğinden en yüksek skorlu 5 kayıt: bellekteki İngilizce tümce, Türkçe karşılığı ve skor |
-| **Veri** | OPUS QED v2.0a paralel derlemi (AMARA eğitim videosu altyazıları), İngilizce–Türkçe; 482.964 satır çiftinden temizleme sonrası örneklem |
+| **Veri** | OPUS QED v2.0a paralel derlemi (AMARA eğitim videosu altyazıları), İngilizce–Türkçe; 482.964 hizalama biriminden (4.836 video) ön işlem sonrası örneklem |
 | **Karşılaştırma** | Sözcüksel erişim (BM25, karakter n-gram TF-IDF) ile çok dilli tümce gömmeleriyle yoğun erişim; rastgele sıralama başvuru yöntemi |
 | **Ölçüm** | Doğru çeviri çiftinin ilk 5 sonuçta bulunması (Recall@5), MRR; önerilerde chrF |
 
@@ -30,6 +30,10 @@ Ayrıntılı tanım ve iş planı: [`docs/proje_tanimi.md`](docs/proje_tanimi.md
 
 **Deney 2b – Bellek boyutu.** Deney 2 aynı değerlendirme kümesiyle, iç içe büyüyen belleklerde (20 bin → 387 bin çift) tekrarlanır.
 
+**Deney 2c – Video düzeyinde ayrım.** Ana deneylerde bellek ve değerlendirme kümesi tümce düzeyinde ayrılır; aynı videodan tümceler iki tarafa da düşebilir. Deney 2c'de videoların %10'u (469 video) yalnız değerlendirmeye ayrılır ve bellek kalan videolardan örneklenir. Böylece “bilinen videolardaki yeni tümceler” ile “hiç görülmemiş videolar” ayrı ölçülür.
+
+**Belirsizlik.** Yöntem farkları için eşleştirilmiş bootstrap ile yüzde 95 güven aralığı hesaplanır (2.000 yeniden örnekleme). Aynı videodaki tümceler bağımsız olmadığı için yeniden örnekleme birimi videodur.
+
 | Yöntem | Tür | Açıklama |
 |---|---|---|
 | `random` | Başvuru yöntemi | Rastgele sıralama; alt sınırı gösterir |
@@ -38,9 +42,9 @@ Ayrıntılı tanım ve iş planı: [`docs/proje_tanimi.md`](docs/proje_tanimi.md
 | `dense:…/paraphrase-multilingual-MiniLM-L12-v2` | Yoğun erişim | Çok dilli tümce gömmesi (çift kodlayıcı), kosinüs benzerliği |
 | `dense:…/LaBSE` | Yoğun erişim | Çeviri çifti bulmaya yönelik eğitilmiş çok dilli tümce gömmesi, kosinüs benzerliği |
 
-BM25'in k₁ ve b değerleri yaygın varsayılanlardır; geliştirme kümesinde ayarlanmamıştır. Gömmeler birim uzunluğa normalleştirildiği için iç çarpım kosinüs benzerliğine eşittir. Skorlar olasılık değildir; yalnız aynı sorgu içindeki sıralama için anlamlıdır.
+BM25'in k₁ ve b değerleri yaygın varsayılanlardır; geliştirme kümesinde ayarlanmamıştır. Gömmeler birim uzunluğa normalleştirildiği için iç çarpım kosinüs benzerliğine eşittir. Skorlar olasılık değildir; yalnız aynı sorgu içindeki sıralama için anlamlıdır. Eşit skorda küçük kayıt numarası önce gelir.
 
-chrF, sacreBLEU ile hesaplanır: karakter n-gramlarında en yüksek derece 6, β = 2 (duyarlılığa daha çok ağırlık), boşluklar sayılmaz, sözcük n-gramı kullanılmaz; tümce düzeyinde hesaplanıp sorgular üzerinden ortalanır.
+chrF, sacreBLEU ile hesaplanır: karakter n-gramlarında en yüksek derece 6, β = 2 (duyarlılığa daha çok ağırlık), boşluklar sayılmaz, sözcük n-gramı kullanılmaz; tümce düzeyinde hesaplanıp sorgular üzerinden ortalanır. Benzerlik oranı `difflib.SequenceMatcher` oranıdır (2·M / toplam uzunluk; düzenleme uzaklığı değildir).
 
 ## Kurulum
 
@@ -63,8 +67,12 @@ python -m ceviri_bellegi download
 # 2. Temizle, yinelenen kayıtları at, çeviri belleği ve değerlendirme kümesini ayır
 python -m ceviri_bellegi prepare --memory-size 20000 --n-queries 1000 --seed 42
 
-# 3. Deneyleri çalıştır (yalnız hızlı yöntemler için: --methods random,bm25,char_tfidf)
+# 3. Deneyleri çalıştır: Deney 1, Deney 2 ve video ayrımıyla Deney 2c
+#    (yalnız hızlı yöntemler için: --methods random,bm25,char_tfidf)
 python -m ceviri_bellegi evaluate --experiment all
+
+# 3b. Yöntem farkları için eşleştirilmiş bootstrap → results/bootstrap.csv
+python -m ceviri_bellegi significance
 
 # 4. Tablo ve grafikleri üret → results/sonuclar.md
 #    Hata örnekleri → artifacts/ornekler.md (veri alıntısı içerdiği için depoya eklenmez)
@@ -80,6 +88,9 @@ python -m ceviri_bellegi scale
 # sütununu docs/etiketleme_yonergesi.md'ye göre doldur → türleri say (results/hata_turleri.csv)
 python -m ceviri_bellegi errors export
 python -m ceviri_bellegi errors summary
+# İkinci etiketleyici için ilk etiketleri gizleyen kopya, ardından uyum (Cohen'in kappa katsayısı)
+python -m ceviri_bellegi errors blind
+python -m ceviri_bellegi errors agreement
 
 # Tek bir tümce için öneri
 python -m ceviri_bellegi suggest "Let's find the area of this triangle." --method dense:sentence-transformers/LaBSE
@@ -101,14 +112,15 @@ ceviri_bellegi/
   normalize.py    Unicode (NFC) ve Türkçeye duyarlı büyük/küçük harf normalleştirmesi, tokenleştirme
   retrievers.py   rastgele, BM25, karakter TF-IDF, yoğun erişim (tümce gömmeleri)
   metrics.py      Recall@k, MRR@k, chrF, karakter düzeyinde benzerlik oranı
-  experiments.py  Deney 1, Deney 2 ve bellek boyutu deneyi
+  experiments.py  Deney 1, Deney 2, bellek boyutu ve video ayrımı deneyleri
+  significance.py eşleştirilmiş bootstrap
   errors.py       hata çözümlemesi için etiketleme ve tür sayımı
   report.py       tablolar, grafikler, hata örnekleri
   __main__.py     komut satırı
 app.py            isteğe bağlı Streamlit arayüzü
 tests/            birim ve uçtan uca testler (elle yazılmış küçük örnekle)
 docs/             proje tanımı, terimler, etiketleme yönergesi, rapor taslağı
-results/          ölçüm tabloları, grafikler, veri özeti (depoya eklenir)
+results/          ölçüm tabloları, grafikler, veri özeti, ortam bilgisi (depoya eklenir)
 data/, artifacts/ indirilen veri, gömme önbelleği, tahminler, hata örnekleri (depoya eklenmez)
 ```
 
@@ -168,6 +180,8 @@ Tüm bellekte sorguların %9,5–11,9'unda ilk sıradaki bellek tümcesinin benz
 ## Veri ve lisans
 
 QED derlemi OPUS üzerinden dağıtılır. İndirilen paketteki LICENSE dosyasına göre derlem Qatar Computing Research Institute'a aittir ("All rights reserved") ve **yalnız araştırma amacıyla** kullanıma açıktır. Bu nedenle veri ve veriden alınmış tümceler (tahmin dosyaları, hata örnekleri) depoya eklenmez; `download` komutu veriyi doğrudan OPUS'tan indirir. Depoda yalnız kod, ölçüm tabloları ve grafikler bulunur. Raporda yalnız hata çözümlemesi için kısa tümce örnekleri alıntılanır.
+
+**Sayılar hakkında:** OPUS sayfası İngilizce–Türkçe QED için 612.411 tümce gösterir. İndirilen Moses paketinde 482.964 hizalama birimi vardır; bunlar 545.034 İngilizce ve 554.640 Türkçe tümceyi kapsar (109.584 birim birden çok tümceyi birleştirir). Bu çalışmada paketteki sayılar kullanılır; 612.411 sayısı pakette doğrulanamamıştır. Paketin sha256 özeti `results/veri_ozeti.json` dosyasındadır.
 
 ## Kaynaklar
 

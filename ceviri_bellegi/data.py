@@ -16,8 +16,11 @@ FALLBACK_URL = "https://object.pouta.csc.fi/OPUS-QED/v2.0a/moses/{pair}.txt.zip"
 
 # "(Müzik)", "[Alkış]", "♪ ... ♪" gibi yalnız ses betimleyen altyazı satırları
 _SOUND_TAG = re.compile(r"^\s*(\(.*\)|\[.*\]|♪.*♪?)\s*$")
+_FROM_DOC = re.compile(r'fromDoc="([^"]+)"')
+_XTARGETS = re.compile(r'xtargets="([^;"]*);([^"]*)"')
 
-Pair = tuple[str, str]
+# (kaynak, hedef) ya da belge kimliği biliniyorsa (kaynak, hedef, belge)
+Pair = tuple[str, ...]
 
 
 def _pair_name(src: str, tgt: str) -> str:
@@ -79,14 +82,36 @@ def _read_lines(zf: zipfile.ZipFile, name: str) -> list[str]:
     return [line.rstrip("\r") for line in lines]
 
 
-def read_moses_zip(path: Path, src: str, tgt: str) -> list[Pair]:
+def _read_documents(zf: zipfile.ZipFile, names: list[str]) -> list[str] | None:
+    """Hizalama XML'indeki her iki tarafı dolu bağlantı bir Moses satırına
+    karşılık gelir; satırın ait olduğu belgenin (videonun) kimliğini döndürür."""
+    xml = [n for n in names if n.endswith(".xml")]
+    if len(xml) != 1:
+        return None
+    documents, current = [], None
+    for line in zf.read(xml[0]).decode("utf-8").split("\n"):
+        if match := _FROM_DOC.search(line):
+            current = Path(match.group(1)).name.split(".")[0]
+        elif (match := _XTARGETS.search(line)) and match.group(1).strip() and match.group(2).strip():
+            documents.append(current)
+    return documents
+
+
+def read_moses_zip(path: Path, src: str, tgt: str, documents: bool = False) -> list[Pair]:
+    """Moses biçimli paralel derlemi okur. documents=True ise ve pakette hizalama
+    XML'i varsa her çifte belge kimliği eklenir."""
     with zipfile.ZipFile(path) as zf:
         names = zf.namelist()
         src_lines = _read_lines(zf, _member(names, src))
         tgt_lines = _read_lines(zf, _member(names, tgt))
+        doc_ids = _read_documents(zf, names) if documents else None
     if len(src_lines) != len(tgt_lines):
         raise ValueError(f"Satır sayıları farklı: {len(src_lines)} / {len(tgt_lines)}")
-    return list(zip(src_lines, tgt_lines))
+    if doc_ids is None:
+        return list(zip(src_lines, tgt_lines))
+    if len(doc_ids) != len(src_lines):
+        raise ValueError(f"Hizalama XML'i ile satır sayısı farklı: {len(doc_ids)} / {len(src_lines)}")
+    return list(zip(src_lines, tgt_lines, doc_ids))
 
 
 def clean_pairs(pairs: list[Pair], src_lang: str, tgt_lang: str,
@@ -97,7 +122,7 @@ def clean_pairs(pairs: list[Pair], src_lang: str, tgt_lang: str,
     stats: Counter = Counter()
     seen_src: set[str] = set()
     seen_tgt: set[str] = set()
-    for src, tgt in pairs:
+    for src, tgt, *document in pairs:
         stats["toplam"] += 1
         src, tgt = " ".join(src.split()), " ".join(tgt.split())
         if not src or not tgt:
@@ -122,15 +147,22 @@ def clean_pairs(pairs: list[Pair], src_lang: str, tgt_lang: str,
             continue
         seen_src.add(key_src)
         seen_tgt.add(key_tgt)
-        kept.append((src, tgt))
+        kept.append((src, tgt, *document))
     stats["kalan"] = len(kept)
     return kept, stats
 
 
+def _record(i: int, pair: Pair) -> dict:
+    record = {"id": i, "src": pair[0], "tgt": pair[1]}
+    if len(pair) > 2:
+        record["video"] = pair[2]
+    return record
+
+
 def make_splits(pairs: list[Pair], memory_size: int, n_queries: int,
                 seed: int) -> tuple[list[dict], list[dict], list[int]]:
-    """Çeviri belleği, bellekte olmayan test tümceleri ve diller arası arama
-    sorguları için bellekten seçilmiş kimlikleri döndürür."""
+    """Tümce düzeyinde ayrım: çeviri belleği, bellekte olmayan değerlendirme
+    tümceleri ve diller arası erişim sorguları için bellekten seçilmiş kimlikler."""
     if len(pairs) < memory_size + n_queries:
         raise ValueError(f"Yetersiz veri: {len(pairs)} çift var, "
                          f"{memory_size + n_queries} gerekiyor")
@@ -139,12 +171,30 @@ def make_splits(pairs: list[Pair], memory_size: int, n_queries: int,
     rng = random.Random(seed)
     order = list(range(len(pairs)))
     rng.shuffle(order)
-    test = [{"id": i, "src": pairs[j][0], "tgt": pairs[j][1]}
-            for i, j in enumerate(order[:n_queries])]
-    memory = [{"id": i, "src": pairs[j][0], "tgt": pairs[j][1]}
-              for i, j in enumerate(order[n_queries:n_queries + memory_size])]
+    test = [_record(i, pairs[j]) for i, j in enumerate(order[:n_queries])]
+    memory = [_record(i, pairs[j]) for i, j in enumerate(order[n_queries:n_queries + memory_size])]
     xling_ids = sorted(rng.sample(range(memory_size), n_queries))
     return memory, test, xling_ids
+
+
+def make_video_splits(pairs: list[Pair], memory_size: int, n_queries: int, seed: int,
+                      test_video_share: float = 0.1) -> tuple[list[dict], list[dict], int]:
+    """Belge (video) düzeyinde ayrım: videoların bir payı yalnız değerlendirme
+    için ayrılır, çeviri belleği kalan videolardan örneklenir. Aynı videonun
+    tümceleri iki tarafa birden düşmez. Değerlendirme video sayısını da döndürür."""
+    if any(len(pair) < 3 for pair in pairs):
+        raise ValueError("Video düzeyinde ayrım için her çiftte belge kimliği gerekir")
+    rng = random.Random(seed)
+    videos = sorted({pair[2] for pair in pairs})
+    rng.shuffle(videos)
+    test_videos = set(videos[:max(1, round(len(videos) * test_video_share))])
+    test_pool = [j for j, pair in enumerate(pairs) if pair[2] in test_videos]
+    memory_pool = [j for j, pair in enumerate(pairs) if pair[2] not in test_videos]
+    if len(test_pool) < n_queries or len(memory_pool) < memory_size:
+        raise ValueError("Video düzeyinde ayrım için yetersiz veri")
+    test = [_record(i, pairs[j]) for i, j in enumerate(sorted(rng.sample(test_pool, n_queries)))]
+    memory = [_record(i, pairs[j]) for i, j in enumerate(sorted(rng.sample(memory_pool, memory_size)))]
+    return memory, test, len(test_videos)
 
 
 def write_jsonl(path: Path, rows: list[dict]) -> None:

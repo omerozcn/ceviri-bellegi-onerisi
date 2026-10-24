@@ -41,3 +41,50 @@ def test_jsonl_roundtrip(tmp_path):
     rows = [{"src": "a", "tgt": "ğüşıöç"}]
     write_jsonl(tmp_path / "x.jsonl", rows)
     assert read_jsonl(tmp_path / "x.jsonl") == rows
+
+
+def _zip_with_alignment(tmp_path, pairs, docs):
+    import zipfile
+
+    path = tmp_path / "QED.en-tr.txt.zip"
+    xml = ['<?xml version="1.0" encoding="utf-8"?>', "<cesAlign>"]
+    current = None
+    for n, doc in enumerate(docs, start=1):
+        if doc != current:
+            if current is not None:
+                xml.append("</linkGrp>")
+            xml.append(f'<linkGrp targType="s" fromDoc="en/{doc}.xml.gz" toDoc="tr/{doc}.xml.gz">')
+            current = doc
+        xml.append(f'<link xtargets="{n};{n}" />')
+        if n == 2:
+            xml.append('<link xtargets="99;" />')  # boş taraflı bağlantı Moses satırı değildir
+    xml += ["</linkGrp>", "</cesAlign>"]
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("QED.en-tr.en", "\n".join(s for s, _ in pairs) + "\n")
+        zf.writestr("QED.en-tr.tr", "\n".join(t for _, t in pairs) + "\n")
+        zf.writestr("QED.en-tr.xml", "\n".join(xml))
+    return path
+
+
+def test_read_documents_from_alignment(tmp_path, pairs):
+    docs = ["v1"] * 4 + ["v2"] * 4 + ["v3"] * 4
+    path = _zip_with_alignment(tmp_path, pairs, docs)
+    with_docs = read_moses_zip(path, "en", "tr", documents=True)
+    assert [p[2] for p in with_docs] == docs
+    assert read_moses_zip(path, "en", "tr") == pairs  # varsayılan: belge kimliği yok
+
+
+def test_video_split_keeps_videos_apart(pairs):
+    from ceviri_bellegi.data import make_video_splits
+
+    with_docs = [(s, t, f"v{i // 2}") for i, (s, t) in enumerate(pairs)]  # 6 video, ikişer tümce
+    memory, test, n_test_videos = make_video_splits(with_docs, memory_size=6, n_queries=2, seed=0,
+                                                    test_video_share=0.34)
+    assert n_test_videos == 2
+    assert not {m["video"] for m in memory} & {t["video"] for t in test}
+    assert make_video_splits(with_docs, 6, 2, 0, 0.34) == (memory, test, n_test_videos)
+
+
+def test_clean_pairs_keeps_document_ids():
+    kept, _ = clean_pairs([("This sentence has words.", "Bu tümcede sözcükler var.", "v9")], "en", "tr")
+    assert kept == [("This sentence has words.", "Bu tümcede sözcükler var.", "v9")]

@@ -1,5 +1,7 @@
 {
   "kaynak": "QED.en-tr.txt.zip",
+  "kaynak_sha256": "c67a934cf678c14e93799a81d31c664099d8ef96f72f30e40c2210065816b174",
+  "hizalama_birimi": 482964,
   "temizleme": {
     "toplam": 482964,
     "uzunluk_orani": 19377,
@@ -12,5 +14,11 @@
   "bellek": 20000,
   "test": 1000,
   "xling_sorgu": 1000,
-  "seed": 42
+  "seed": 42,
+  "video": 4691,
+  "video_ayrimi": {
+    "degerlendirme_videosu": 469,
+    "bellek": 20000,
+    "test": 1000
+  }
 }

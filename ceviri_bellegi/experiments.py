@@ -9,6 +9,8 @@
    sıradaki bellek tümcesinin sorguya karakter düzeyinde benzerlik oranı.
 3. Bellek boyutu (tm-scale): 2. deney, aynı değerlendirme kümesiyle iç içe
    büyüyen belleklerde tekrarlanır.
+4. Video düzeyinde ayrım (tm_video): 2. deney, değerlendirme tümceleri bellekte
+   hiç bulunmayan videolardan alınarak tekrarlanır.
 """
 
 from __future__ import annotations
@@ -78,7 +80,7 @@ def run_xling(memory: list[dict], query_ids: list[int], methods: list[str],
         print("   ", row)
         write_jsonl(artifacts_dir / "predictions" / f"xling_{safe_name(spec)}.jsonl", [
             {"query": queries[q], "gold_id": int(gold[q]), "gold_tgt": memory[gold[q]]["tgt"],
-             "gold_rank": int(ranks[q]),
+             "gold_rank": int(ranks[q]), "video": memory[gold[q]].get("video"),
              "top5": [{"id": int(i), "score": float(s), "tgt": memory[i]["tgt"]}
                       for i, s in zip(pred_ids[q, :5], pred_scores[q, :5])]}
             for q in range(len(queries))
@@ -98,7 +100,8 @@ def _score_tm(memory: list[dict], test: list[dict], pred_ids: np.ndarray, pred_s
         best_chrf.append(max(scores))
         fuzzy.append(match)
         records.append({
-            "query": item["src"], "ref_tgt": item["tgt"], "fuzzy_top1": round(match, 3),
+            "query": item["src"], "ref_tgt": item["tgt"], "video": item.get("video"),
+            "fuzzy_top1": round(match, 3),
             "suggestions": [{"id": s["id"], "score": float(sc), "src": s["src"],
                              "tgt": s["tgt"], "chrf": round(c, 2)}
                             for s, sc, c in zip(suggestions, pred_scores[q], scores)],
@@ -114,12 +117,12 @@ def _score_tm(memory: list[dict], test: list[dict], pred_ids: np.ndarray, pred_s
 
 def run_tm(memory: list[dict], test: list[dict], methods: list[str],
            results_dir: Path, artifacts_dir: Path, k: int = 5,
-           fuzzy_threshold: float = 0.7) -> list[dict]:
+           fuzzy_threshold: float = 0.7, name: str = "tm") -> list[dict]:
     docs = [m["src"] for m in memory]
     queries = [t["src"] for t in test]
     rows = []
     for spec in methods:
-        print(f"[tm] {spec}")
+        print(f"[{name}] {spec}")
         retriever = build_retriever(spec, cache_dir=artifacts_dir / "embeddings")
         start = time.perf_counter()
         retriever.fit(docs, SRC_LANG)
@@ -129,8 +132,8 @@ def run_tm(memory: list[dict], test: list[dict], methods: list[str],
         row = {"yontem": spec, **metrics, "sure_sn": round(elapsed, 1)}
         rows.append(row)
         print("   ", row)
-        write_jsonl(artifacts_dir / "predictions" / f"tm_{safe_name(spec)}.jsonl", records)
-    write_csv(results_dir / "tm_metrics.csv", rows)
+        write_jsonl(artifacts_dir / "predictions" / f"{name}_{safe_name(spec)}.jsonl", records)
+    write_csv(results_dir / f"{name}_metrics.csv", rows)
     return rows
 
 

@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import platform
+from importlib import metadata
 
 from . import data, errors
 from .experiments import DEFAULT_METHODS, run_tm, run_tm_scale, run_xling, safe_name
+from .significance import compare_methods
 from .paths import ARTIFACTS_DIR, PROCESSED_DIR, RAW_DIR, RESULTS_DIR, SRC_LANG, TGT_LANG
 from .report import build_report
 from .retrievers import build_retriever
@@ -21,9 +25,38 @@ def _cleaned_pairs():
     zips = sorted(RAW_DIR.glob("*.zip"))
     if not zips:
         raise SystemExit(f"{RAW_DIR} içinde zip yok; önce 'download' komutunu çalıştırın.")
-    pairs = data.read_moses_zip(zips[0], SRC_LANG, TGT_LANG)
+    pairs = data.read_moses_zip(zips[0], SRC_LANG, TGT_LANG, documents=True)
     cleaned, stats = data.clean_pairs(pairs, SRC_LANG, TGT_LANG)
     return zips[0], cleaned, stats
+
+
+def _sha256(path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _write_environment():
+    """Sonuçların hangi sürümlerle üretildiğini kaydeder (kitap, 3.8)."""
+    versions = {}
+    for package in ("numpy", "scipy", "scikit-learn", "sacrebleu", "torch", "sentence-transformers"):
+        try:
+            versions[package] = metadata.version(package)
+        except metadata.PackageNotFoundError:
+            versions[package] = None
+    device = "cpu"
+    try:
+        import torch
+        if torch.cuda.is_available():
+            device = torch.cuda.get_device_name(0)
+    except ImportError:
+        pass
+    env = {"python": platform.python_version(), "platform": platform.platform(),
+           "aygit": device, "paketler": versions}
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    (RESULTS_DIR / "ortam.json").write_text(json.dumps(env, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def cmd_prepare(args):
@@ -32,8 +65,17 @@ def cmd_prepare(args):
     data.write_jsonl(PROCESSED_DIR / "memory.jsonl", memory)
     data.write_jsonl(PROCESSED_DIR / "test.jsonl", test)
     data.write_jsonl(PROCESSED_DIR / "xling_queries.jsonl", [{"memory_id": i} for i in xling_ids])
-    summary = {"kaynak": source.name, "temizleme": dict(stats), "bellek": len(memory),
-               "test": len(test), "xling_sorgu": len(xling_ids), "seed": args.seed}
+    summary = {"kaynak": source.name, "kaynak_sha256": _sha256(source),
+               "hizalama_birimi": stats["toplam"], "temizleme": dict(stats),
+               "bellek": len(memory), "test": len(test), "xling_sorgu": len(xling_ids), "seed": args.seed}
+    if cleaned and len(cleaned[0]) > 2:
+        video_memory, video_test, n_test_videos = data.make_video_splits(
+            cleaned, args.memory_size, args.n_queries, args.seed)
+        data.write_jsonl(PROCESSED_DIR / "video_memory.jsonl", video_memory)
+        data.write_jsonl(PROCESSED_DIR / "video_test.jsonl", video_test)
+        summary["video"] = len({pair[2] for pair in cleaned})
+        summary["video_ayrimi"] = {"degerlendirme_videosu": n_test_videos,
+                                   "bellek": len(video_memory), "test": len(video_test)}
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     (RESULTS_DIR / "veri_ozeti.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -45,6 +87,7 @@ def _methods(value: str) -> list[str]:
 
 
 def cmd_evaluate(args):
+    _write_environment()
     memory = data.read_jsonl(PROCESSED_DIR / "memory.jsonl")
     methods = _methods(args.methods)
     if args.experiment in ("xling", "all"):
@@ -53,9 +96,25 @@ def cmd_evaluate(args):
     if args.experiment in ("tm", "all"):
         test = data.read_jsonl(PROCESSED_DIR / "test.jsonl")
         run_tm(memory, test, methods, RESULTS_DIR, ARTIFACTS_DIR)
+    if args.experiment in ("tm-video", "all"):
+        if not (PROCESSED_DIR / "video_memory.jsonl").exists():
+            raise SystemExit("Video düzeyinde ayrım yok; 'prepare' komutunu yeniden çalıştırın.")
+        run_tm(data.read_jsonl(PROCESSED_DIR / "video_memory.jsonl"),
+               data.read_jsonl(PROCESSED_DIR / "video_test.jsonl"),
+               methods, RESULTS_DIR, ARTIFACTS_DIR, name="tm_video")
+
+
+def cmd_significance(args):
+    rows = compare_methods(ARTIFACTS_DIR / "predictions", _methods(args.methods), RESULTS_DIR,
+                           n_resamples=args.resamples)
+    for r in rows:
+        mark = " (fark sıfırı kapsıyor)" if r["sifir_aralikta"] else ""
+        print(f"{r['deney']:<9} {r['olcut']:<10} {r['yontem_a'].split('/')[-1]} − {r['yontem_b'].split('/')[-1]}: "
+              f"{r['fark_a_eksi_b']:+.4f} [{r['ga95_alt']:+.4f}, {r['ga95_ust']:+.4f}]{mark}")
 
 
 def cmd_scale(args):
+    _write_environment()
     source, cleaned, _ = _cleaned_pairs()
     test = data.read_jsonl(PROCESSED_DIR / "test.jsonl")
     largest = len(cleaned) - len(test)
@@ -141,7 +200,7 @@ def main(argv=None):
     p.set_defaults(func=cmd_prepare)
 
     p = sub.add_parser("evaluate", help="Deneyleri çalıştır")
-    p.add_argument("--experiment", choices=["xling", "tm", "all"], default="all")
+    p.add_argument("--experiment", choices=["xling", "tm", "tm-video", "all"], default="all")
     p.add_argument("--methods", default="default",
                    help="Virgülle ayrılmış: random,bm25,char_tfidf,dense:<model> (varsayılan: hepsi)")
     p.set_defaults(func=cmd_evaluate)
@@ -151,6 +210,11 @@ def main(argv=None):
     p.add_argument("--methods", default="default")
     p.add_argument("--seed", type=int, default=42)
     p.set_defaults(func=cmd_scale)
+
+    p = sub.add_parser("significance", help="Yöntem farkları için eşleştirilmiş bootstrap güven aralıkları")
+    p.add_argument("--methods", default="default")
+    p.add_argument("--resamples", type=int, default=2000)
+    p.set_defaults(func=cmd_significance)
 
     p = sub.add_parser("errors", help="Deney 1 hata çözümlemesi: dışa aktar, say, etiketsiz kopya, uyum")
     p.add_argument("action", choices=["export", "summary", "blind", "agreement"])
