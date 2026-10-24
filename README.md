@@ -126,7 +126,7 @@ data/, artifacts/ indirilen veri, gömme önbelleği, tahminler, hata örnekleri
 
 ## Sonuçlar
 
-Çalıştırma: QED v2.0a EN–TR, 20.000 çiftlik çeviri belleği, 1.000 sorgu, seed 42, 4 çekirdekli CPU (sürümler `results/ortam.json`). Ön işlem sonrası 482.964 hizalama biriminden 387.970 çift kaldı (`results/veri_ozeti.json`). Bütün tablolar, grafikler ve güven aralıkları: [`results/sonuclar.md`](results/sonuclar.md).
+Çalıştırma: QED v2.0a EN–TR, 20.000 çiftlik çeviri belleği, 1.000 sorgu, seed 42, 4 çekirdekli CPU (sürümler `results/ortam.json`); Deney 2b'nin LaBSE satırları GPU'da (`results/ortam_gpu.json`). Ön işlem sonrası 482.964 hizalama biriminden 387.970 çift kaldı (`results/veri_ozeti.json`). Bütün tablolar, grafikler ve güven aralıkları: [`results/sonuclar.md`](results/sonuclar.md).
 
 **Deney 1 – doğru Türkçe karşılığı 20.000 aday arasından bulma** (yüksek olan daha iyi)
 
@@ -160,7 +160,7 @@ data/, artifacts/ indirilen veri, gömme önbelleği, tahminler, hata örnekleri
 | MiniLM (yoğun) | 15,44 | 16,70 | 17,86 | 18,94 | 20,05 |
 | LaBSE (yoğun) | 16,68 | **18,03** | **18,93** | **19,93** | **22,15** |
 
-Tüm bellekte sorguların %9,5–11,9'unda ilk sıradaki bellek tümcesinin benzerlik oranı 0,7'nin üzerinde (20 binde %1,5–3,4). LaBSE satırları, bulut ortamının CPU'sunda 2 saatlik iş sınırına takıldığı için proje sahibinin bilgisayarında GPU ile, aynı veri paketiyle (sha256 aynı) üretildi; 20 binlik bellekteki sonuç CPU'daki çalıştırmayla birebir aynı. `arama_sure_sn` sütunu bu yüzden LaBSE için farklı donanımı yansıtır. Bu deneyde sorgu başına sonuç saklanmadığı için bootstrap yapılmadı.
+Tüm bellekte sorguların %9,5–11,9'unda ilk sıradaki bellek tümcesinin benzerlik oranı 0,7'nin üzerinde (20 binde %1,5–3,4). LaBSE satırları, bulut ortamının CPU'sunda 2 saatlik iş sınırına takıldığı için proje sahibinin bilgisayarında GPU ile (NVIDIA RTX 3050 Ti; sürümler `results/ortam_gpu.json`), aynı veri paketiyle (sha256 aynı) üretildi; 20 binlik bellekteki sonuç CPU'daki çalıştırmayla birebir aynı. `arama_sure_sn` sütunu bu yüzden LaBSE için farklı donanımı yansıtır. Bu deneyde sorgu başına sonuç saklanmadığı için bootstrap yapılmadı.
 
 **Deney 2c – tümce düzeyinde ve video düzeyinde ayrım** (chrF, 1. öneri, 20 bin bellek)
 

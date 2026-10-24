@@ -1,0 +1,14 @@
+{
+  "kullanim": "Deney 2b (bellek boyutu) LaBSE satırları; proje sahibinin bilgisayarında GPU ile üretildi",
+  "python": "3.14.7",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "aygit": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "paketler": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "sacrebleu": "2.6.0",
+    "torch": "2.14.1+cu126",
+    "sentence-transformers": "6.2.0"
+  }
+}
