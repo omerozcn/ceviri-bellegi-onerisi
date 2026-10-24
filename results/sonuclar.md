@@ -92,11 +92,11 @@ Aynı 1.000 değerlendirme tümcesi; her bellek bir sonrakinin ilk kayıtlarıd�
 | dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | 100000 | 17.86 | 24.48 | 0.393 | 0.048 | 0.5 |
 | dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | 200000 | 18.94 | 25.7 | 0.413 | 0.075 | 1.1 |
 | dense:sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 | 386970 | 20.05 | 27.7 | 0.433 | 0.096 | 2.2 |
-| dense:sentence-transformers/LaBSE | 20000 | 16.68 | 23.02 | 0.377 | 0.018 | 0.5 |
-| dense:sentence-transformers/LaBSE | 50000 | 18.03 | 24.44 | 0.402 | 0.039 | 0.6 |
-| dense:sentence-transformers/LaBSE | 100000 | 18.93 | 25.89 | 0.42 | 0.054 | 1.0 |
-| dense:sentence-transformers/LaBSE | 200000 | 19.93 | 27.26 | 0.442 | 0.085 | 1.9 |
-| dense:sentence-transformers/LaBSE | 386970 | 22.15 | 29.2 | 0.458 | 0.112 | 3.6 |
+| dense:sentence-transformers/LaBSE | 20000 | 16.68 | 23.02 | 0.389 | 0.018 | 0.2 |
+| dense:sentence-transformers/LaBSE | 50000 | 18.03 | 24.44 | 0.414 | 0.039 | 0.4 |
+| dense:sentence-transformers/LaBSE | 100000 | 18.93 | 25.89 | 0.432 | 0.054 | 0.8 |
+| dense:sentence-transformers/LaBSE | 200000 | 19.93 | 27.26 | 0.451 | 0.085 | 1.6 |
+| dense:sentence-transformers/LaBSE | 386970 | 22.15 | 29.2 | 0.468 | 0.112 | 3.2 |
 
 ![Bellek boyutu](tm_scale.png)
 
