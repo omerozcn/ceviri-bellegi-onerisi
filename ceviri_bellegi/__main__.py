@@ -10,6 +10,7 @@ from importlib import metadata
 
 from . import data, errors
 from .experiments import DEFAULT_METHODS, run_tm, run_tm_scale, run_xling, safe_name
+from .normalize import tidy_dots
 from .significance import compare_methods
 from .paths import ARTIFACTS_DIR, PROCESSED_DIR, RAW_DIR, RESULTS_DIR, SRC_LANG, TGT_LANG
 from .report import build_report
@@ -204,9 +205,12 @@ def cmd_sample(args):
     import csv
     import random
 
+    path = PROCESSED_DIR / "elle_kontrol.csv"
+    if path.exists() and not args.force:
+        raise SystemExit(f"{path} zaten var; üzerine yazılmadı.\n"
+                         "Yeni örneklem için --force ekleyin; dosyadaki etiketler silinir.")
     memory = data.read_jsonl(PROCESSED_DIR / "memory.jsonl")
     picked = random.Random(args.seed).sample(memory, args.n)
-    path = PROCESSED_DIR / "elle_kontrol.csv"
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         writer = csv.writer(f)
         writer.writerow(["id", "ingilizce", "turkce", "etiket (dogru/kismen/yanlis)", "not"])
@@ -220,7 +224,7 @@ def cmd_suggest(args):
     retriever.fit([m["src"] for m in memory], SRC_LANG)
     ids, scores = retriever.search([args.text], SRC_LANG, k=args.k)
     for rank, (i, score) in enumerate(zip(ids[0], scores[0]), start=1):
-        print(f"{rank}. [{score:.3f}] {memory[i]['src']}\n   → {memory[i]['tgt']}")
+        print(f"{rank}. [{score:.3f}] {tidy_dots(memory[i]['src'])}\n   → {tidy_dots(memory[i]['tgt'])}")
 
 
 def main(argv=None):
@@ -268,6 +272,8 @@ def main(argv=None):
     p = sub.add_parser("sample", help="Hizalama kalitesini elle etiketlemek için rastgele çift örneklemi çıkar")
     p.add_argument("-n", type=int, default=100)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--force", action="store_true",
+                   help="Var olan elle_kontrol.csv dosyasının üzerine yaz (etiketler silinir)")
     p.set_defaults(func=cmd_sample)
 
     p = sub.add_parser("sample-summary", help="Etiketlenmiş hizalama örnekleminin sayılarını yaz")

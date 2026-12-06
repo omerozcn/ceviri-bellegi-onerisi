@@ -89,6 +89,7 @@ python -m ceviri_bellegi significance
 python -m ceviri_bellegi report
 
 # Hizalama kalitesini elle etiketlemek için 100 rastgele çift → data/processed/elle_kontrol.csv
+# (dosya varsa üzerine yazılmaz; yeni örneklem için --force eklenir, etiketler silinir)
 # Etiketledikten sonra sayıları yaz → results/hizalama_kontrolu.csv
 python -m ceviri_bellegi sample -n 100
 python -m ceviri_bellegi sample-summary
@@ -114,6 +115,8 @@ streamlit run app.py
 pytest
 ```
 
+`suggest` ve arayüz, bellekteki tümceleri gösterirken altyazılardan kalan artık noktaları atar ("bulalım. ." → "bulalım."). Bu yalnız gösterimi etkiler; deneyler, ölçüler ve etiketleme dosyaları ham metni kullanır.
+
 Otomatik indirme çalışmazsa [OPUS](https://opus.nlpl.eu) sitesinden QED derleminin `en-tr` çifti için Moses biçimli zip dosyasını indirip `data/raw/` klasörüne koyun.
 
 ## Depo yapısı
@@ -121,7 +124,8 @@ Otomatik indirme çalışmazsa [OPUS](https://opus.nlpl.eu) sitesinden QED derle
 ```
 ceviri_bellegi/
   data.py         indirme, okuma, temizleme, bölme
-  normalize.py    Unicode (NFC) ve Türkçeye duyarlı büyük/küçük harf normalleştirmesi, tokenleştirme
+  normalize.py    Unicode (NFC) ve Türkçeye duyarlı büyük/küçük harf normalleştirmesi, tokenleştirme,
+                  gösterim için artık nokta temizliği
   retrievers.py   rastgele, BM25, karakter TF-IDF, yoğun erişim (tümce gömmeleri)
   metrics.py      Recall@k, MRR@k, chrF, karakter düzeyinde benzerlik oranı
   experiments.py  Deney 1, Deney 2, bellek boyutu ve video ayrımı deneyleri

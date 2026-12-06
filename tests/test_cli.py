@@ -7,7 +7,7 @@ import json
 import pytest
 
 import ceviri_bellegi.__main__ as cli
-from ceviri_bellegi.data import read_jsonl
+from ceviri_bellegi.data import read_jsonl, write_jsonl
 from conftest import synthetic_corpus, write_qed_zip
 
 FAST = "random,bm25,char_tfidf"
@@ -116,6 +116,15 @@ def test_full_workflow(workspace, capsys):
     assert counts["etiket_dogru"] == 2 and counts["etiket_yanlis"] == 1
     assert counts["not_kodlama"] == 1 and counts["toplam"] == 4
 
+    # Etiketlenmiş dosyanın üzerine yazılmaz; yeni örneklem yalnız --force ile çıkar
+    with pytest.raises(SystemExit, match="üzerine yazılmadı"):
+        cli.main(["sample", "-n", "4"])
+    with open(sample_path, encoding="utf-8-sig") as f:
+        assert [r[label_column] for r in csv.DictReader(f)] == ["dogru", "dogru", "kismen", "yanlis"]
+    cli.main(["sample", "-n", "3", "--force"])
+    with open(sample_path, encoding="utf-8-sig") as f:
+        assert [r[label_column] for r in csv.DictReader(f)] == ["", "", ""]
+
     capsys.readouterr()
     cli.main(["suggest", "In lesson 3 part 2 we study interest rates carefully.", "--method", "bm25", "-k", "2"])
     output = capsys.readouterr().out
@@ -152,6 +161,20 @@ def test_errors_workflow(workspace, capsys):
     cli.main(["errors", "agreement", "--method", "random"])
     assert "kappa" in capsys.readouterr().out
     assert (results / "etiket_uyumu.csv").exists()
+
+
+def test_suggest_shows_text_without_leftover_dots(workspace, capsys):
+    # Elle yazılmış iki kayıtlık bellek: gösterimde artık noktalar atılır, bellek değişmez
+    memory_path = workspace["processed"] / "memory.jsonl"
+    write_jsonl(memory_path, [
+        {"id": 0, "src": "This handwritten test line ends with extra dots.",
+         "tgt": "Elle yazılmış bu deneme satırı fazladan noktayla biter. ."},
+        {"id": 1, "src": "A second handwritten line about a teapot.",
+         "tgt": "Çaydanlık hakkında elle yazılmış ikinci satır."},
+    ])
+    cli.main(["suggest", "handwritten test line with extra dots", "--method", "bm25", "-k", "1"])
+    assert "→ Elle yazılmış bu deneme satırı fazladan noktayla biter.\n" in capsys.readouterr().out
+    assert read_jsonl(memory_path)[0]["tgt"].endswith("biter. .")
 
 
 def test_errors_summary_without_labels_explains(workspace):

@@ -4,6 +4,7 @@ import streamlit as st
 
 from ceviri_bellegi.data import read_jsonl
 from ceviri_bellegi.experiments import DEFAULT_METHODS
+from ceviri_bellegi.normalize import tidy_dots
 from ceviri_bellegi.paths import ARTIFACTS_DIR, PROCESSED_DIR, SRC_LANG
 from ceviri_bellegi.retrievers import build_retriever
 
@@ -27,6 +28,6 @@ k = st.slider("Öneri sayısı", 1, 10, 5)
 if text.strip():
     memory, retriever = load(method)
     ids, scores = retriever.search([text], SRC_LANG, k=k)
-    st.table([{"skor": round(float(s), 3), "bellekteki kaynak tümce": memory[i]["src"],
-               "önerilen çeviri": memory[i]["tgt"]} for i, s in zip(ids[0], scores[0])])
+    st.table([{"skor": round(float(s), 3), "bellekteki kaynak tümce": tidy_dots(memory[i]["src"]),
+               "önerilen çeviri": tidy_dots(memory[i]["tgt"])} for i, s in zip(ids[0], scores[0])])
     st.caption("Skor olasılık değildir; yalnız bu sorgu içindeki sıralamayı belirler.")
