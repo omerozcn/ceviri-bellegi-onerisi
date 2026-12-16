@@ -20,5 +20,12 @@
     "degerlendirme_videosu": 469,
     "bellek": 20000,
     "test": 1000
+  },
+  "paket": {
+    "hizalama_birimi": 482964,
+    "video": 4836,
+    "tumce_en": 545034,
+    "tumce_tr": 554640,
+    "birden_cok_tumceli_birim": 109584
   }
 }

@@ -1,6 +1,7 @@
 import pytest
 
-from ceviri_bellegi.data import clean_pairs, make_splits, read_jsonl, read_moses_zip, write_jsonl
+from ceviri_bellegi.data import (clean_pairs, make_splits, package_stats, read_jsonl, read_moses_zip,
+                                 write_jsonl)
 
 
 def test_read_moses_zip_keeps_alignment(moses_zip):
@@ -88,6 +89,29 @@ def test_video_split_keeps_videos_apart(pairs):
 def test_clean_pairs_keeps_document_ids():
     kept, _ = clean_pairs([("This sentence has words.", "Bu tümcede sözcükler var.", "v9")], "en", "tr")
     assert kept == [("This sentence has words.", "Bu tümcede sözcükler var.", "v9")]
+
+
+def test_package_stats_counts_multi_sentence_units(tmp_path, moses_zip):
+    import zipfile
+
+    path = tmp_path / "xml_paketi.zip"  # moses_zip ile aynı adı taşırsa onun üzerine yazar
+    xml = "\n".join([
+        "<cesAlign>",
+        '<linkGrp targType="s" fromDoc="en/a.xml.gz" toDoc="tr/a.xml.gz">',
+        '<link xtargets="1;1" />', '<link xtargets="2 3;2" />', '<link xtargets="4;" />',
+        "</linkGrp>",
+        '<linkGrp targType="s" fromDoc="en/b.xml.gz" toDoc="tr/b.xml.gz">',
+        '<link xtargets="1;1 2 3" />',
+        "</linkGrp>", "</cesAlign>",
+    ])
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("QED.en-tr.en", "a\nb\nc\n")
+        zf.writestr("QED.en-tr.tr", "a\nb\nc\n")
+        zf.writestr("QED.en-tr.xml", xml)
+    # Boş taraflı bağlantı (4;) birim sayılmaz; "2 3;2" ve "1;1 2 3" birden çok tümcelidir
+    assert package_stats(path, "en", "tr") == {"hizalama_birimi": 3, "video": 2, "tumce_en": 4,
+                                               "tumce_tr": 5, "birden_cok_tumceli_birim": 2}
+    assert package_stats(moses_zip, "en", "tr") is None  # hizalama XML'i olmayan paket
 
 
 def test_read_moses_zip_rejects_misaligned_files(tmp_path):

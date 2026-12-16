@@ -97,6 +97,32 @@ def _read_documents(zf: zipfile.ZipFile, names: list[str]) -> list[str] | None:
     return documents
 
 
+def package_stats(path: Path, src: str, tgt: str) -> dict | None:
+    """Paketin hizalama XML'inden sayılar: iki tarafı dolu birimler (Moses satırları),
+    bunların geldiği videolar ve kapsadıkları tümceler. Bir birim birden çok tümceyi
+    birleştirebildiği için tümce sayıları birim sayısından büyük olabilir."""
+    with zipfile.ZipFile(path) as zf:
+        xml = [n for n in zf.namelist() if n.endswith(".xml")]
+        if len(xml) != 1:
+            return None
+        text = zf.read(xml[0]).decode("utf-8")
+    units = multi = n_src = n_tgt = 0
+    videos, current = set(), None
+    for line in text.split("\n"):
+        if match := _FROM_DOC.search(line):
+            current = match.group(1)
+        elif match := _XTARGETS.search(line):
+            src_ids, tgt_ids = match.group(1).split(), match.group(2).split()
+            if src_ids and tgt_ids:
+                units += 1
+                n_src += len(src_ids)
+                n_tgt += len(tgt_ids)
+                multi += len(src_ids) > 1 or len(tgt_ids) > 1
+                videos.add(current)
+    return {"hizalama_birimi": units, "video": len(videos), f"tumce_{src}": n_src,
+            f"tumce_{tgt}": n_tgt, "birden_cok_tumceli_birim": multi}
+
+
 def read_moses_zip(path: Path, src: str, tgt: str, documents: bool = False) -> list[Pair]:
     """Moses biçimli paralel derlemi okur. documents=True ise ve pakette hizalama
     XML'i varsa her çifte belge kimliği eklenir."""

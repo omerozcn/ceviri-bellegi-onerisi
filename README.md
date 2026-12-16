@@ -105,6 +105,11 @@ python -m ceviri_bellegi errors summary
 python -m ceviri_bellegi errors blind
 python -m ceviri_bellegi errors agreement
 
+# Deney 2'de ilk önerilerin insan değerlendirmesi: rastgele 50 öneri → artifacts/insan_degerlendirmesi_*.csv
+# "degerlendirme" sütununu docs/etiketleme_yonergesi.md'ye göre doldur → say (results/insan_degerlendirmesi_*.csv)
+python -m ceviri_bellegi human-eval export
+python -m ceviri_bellegi human-eval summary
+
 # Tek bir tümce için öneri
 python -m ceviri_bellegi suggest "Let's find the area of this triangle." --method dense:sentence-transformers/LaBSE
 
@@ -148,15 +153,15 @@ data/, artifacts/ indirilen veri, gömme önbelleği, tahminler, hata örnekleri
 
 Yüksek değer daha iyidir.
 
-| Yöntem | R@1 | R@5 | R@10 | MRR@100 | Süre (sn)* |
-|---|---|---|---|---|---|
-| Rastgele | 0,000 | 0,000 | 0,001 | 0,000 | 0,8 |
-| BM25 | 0,028 | 0,079 | 0,105 | 0,053 | 0,9 |
-| Karakter TF-IDF | 0,062 | 0,113 | 0,136 | 0,089 | 4,0 |
-| MiniLM (yoğun) | 0,785 | 0,854 | 0,878 | 0,818 | 120,8 |
-| LaBSE (yoğun) | **0,881** | **0,921** | **0,933** | **0,900** | 325,3 |
+| Yöntem | R@1 | R@5 | R@10 | MRR@100 |
+|---|---|---|---|---|
+| Rastgele | 0,000 | 0,000 | 0,001 | 0,000 |
+| BM25 | 0,028 | 0,079 | 0,105 | 0,053 |
+| Karakter TF-IDF | 0,062 | 0,113 | 0,136 | 0,089 |
+| MiniLM (yoğun) | 0,785 | 0,854 | 0,878 | 0,818 |
+| LaBSE (yoğun) | **0,881** | **0,921** | **0,933** | **0,900** |
 
-\* İlk çalıştırmadaki süreler: dizinleme, gömme hesabı ve 1.000 sorgunun aranması dahil. Sonraki çalıştırmalarda gömmeler önbellekten okunduğu için CSV dosyalarındaki süreler daha kısadır.
+Çalışma süreleri `results/xling_metrics.csv` ve `results/tm_metrics.csv` dosyalarının `sure_sn` sütunundadır: belleğin dizinlenmesi ve 1.000 sorgunun aranması. Gömmeler `artifacts/embeddings/` önbelleğinden okunduğunda model yüklenmez ve gömme hesaplanmaz; bu yüzden yoğun yöntemlerin bu süreleri hesaplama maliyetlerini göstermez.
 
 ### Deney 2: bellekte olmayan yeni tümce için öneri
 
@@ -255,24 +260,28 @@ Görülmemiş videolarda sözcüksel yöntemlerin değeri düşüyor (BM25 16,75
 
 QED derlemi OPUS üzerinden dağıtılır. İndirilen paketteki LICENSE dosyasına göre derlem Qatar Computing Research Institute'a aittir ("All rights reserved") ve yalnız araştırma amacıyla kullanılabilir. Bu yüzden veri ve veriden alınmış tümceler (tahmin dosyaları, hata örnekleri) depoya eklenmez; `download` komutu veriyi doğrudan OPUS'tan indirir. Depoda kod, ölçüm tabloları ve grafikler bulunur. Raporda yalnız hata çözümlemesi için kısa tümce örnekleri alıntılanır.
 
-OPUS sayfası İngilizce-Türkçe QED için 612.411 tümce gösteriyor. İndirilen Moses paketinde ise 482.964 hizalama birimi var ve bunlar 545.034 İngilizce ile 554.640 Türkçe tümceyi kapsıyor; 109.584 birim birden çok tümceyi birleştiriyor. Bu çalışmada paketteki sayılar kullanıldı, çünkü 612.411 sayısı pakette doğrulanamadı. Paketin sha256 özeti `results/veri_ozeti.json` dosyasında.
+OPUS sayfasında İngilizce-Türkçe QED için görünen 612.411, tam hizalama dosyasındaki (`xml/en-tr.xml.gz`, 5.272 video) bağlantı sayısıdır. Bu bağlantıların 489.648'i iki dilde de tümce içerir; 81.807'si yalnız İngilizce, 40.956'sı yalnız Türkçe tümce içerdiği için çeviri çifti oluşturmaz. OPUS API'si Moses paketi için 482.964 bağlantı bildirir. Bu çalışma Moses paketini kullanır: 4.836 videoda 482.964 hizalama birimi, 545.034 İngilizce ve 554.640 Türkçe tümce; 109.584 birim birden çok tümceyi birleştirir. Tam dosyadaki iki taraflı bağlantıların 6.684'ü pakette yok: 5.592'si pakete hiç girmemiş 261 videoya, 1.092'si paketteki 825 videoya ait. Paket, tam dosyada olmayan bir bağlantı eklemez.
+
+Paketteki sayıları `prepare` komutu `results/veri_ozeti.json` dosyasının `paket` alanına yazar; paketin sha256 özeti de bu dosyadadır. Tam dosyayla karşılaştırma bir kez elle yapıldı, kodda yoktur.
 
 ## Kaynaklar
 
-- A. Abdelali, F. Guzman, H. Sajjad, S. Vogel. *The AMARA Corpus: Building Parallel Language Resources for the Educational Domain.* LREC 2014. (QED)
-- J. Tiedemann. *Parallel Data, Tools and Interfaces in OPUS.* LREC 2012.
-- S. Robertson, H. Zaragoza. *The Probabilistic Relevance Framework: BM25 and Beyond.* 2009.
-- N. Reimers, I. Gurevych. *Making Monolingual Sentence Embeddings Multilingual using Knowledge Distillation.* EMNLP 2020. (paraphrase-multilingual-MiniLM-L12-v2)
-- F. Feng, Y. Yang, D. Cer, N. Arivazhagan, W. Wang. *Language-agnostic BERT Sentence Embedding.* ACL 2022. (LaBSE)
-- M. Popović. *chrF: character n-gram F-score for automatic MT evaluation.* WMT 2015.
-- M. Post. *A Call for Clarity in Reporting BLEU Scores.* WMT 2018. (sacreBLEU)
-- N. Reimers, I. Gurevych. *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks.* EMNLP 2019.
+- A. Abdelali, F. Guzmán, H. Sajjad, S. Vogel. *The AMARA Corpus: Building Parallel Language Resources for the Educational Domain.* LREC 2014. (QED) <https://aclanthology.org/L14-1675/>
+- J. Tiedemann. *Parallel Data, Tools and Interfaces in OPUS.* LREC 2012. <https://aclanthology.org/L12-1246/>
+- S. Robertson, H. Zaragoza. *The Probabilistic Relevance Framework: BM25 and Beyond.* Foundations and Trends in Information Retrieval, 2009. <https://doi.org/10.1561/1500000019>
+- N. Reimers, I. Gurevych. *Making Monolingual Sentence Embeddings Multilingual using Knowledge Distillation.* EMNLP 2020. (paraphrase-multilingual-MiniLM-L12-v2) <https://aclanthology.org/2020.emnlp-main.365/>
+- F. Feng, Y. Yang, D. Cer, N. Arivazhagan, W. Wang. *Language-agnostic BERT Sentence Embedding.* ACL 2022. (LaBSE) <https://aclanthology.org/2022.acl-long.62/>
+- M. Popović. *chrF: character n-gram F-score for automatic MT evaluation.* WMT 2015. <https://aclanthology.org/W15-3049/>
+- M. Post. *A Call for Clarity in Reporting BLEU Scores.* WMT 2018. (sacreBLEU) <https://aclanthology.org/W18-6319/>
+- N. Reimers, I. Gurevych. *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks.* EMNLP 2019. <https://aclanthology.org/D19-1410/>
+- Veri: OPUS QED v2.0a, İngilizce-Türkçe Moses paketi <https://object.pouta.csc.fi/OPUS-QED/v2.0a/moses/en-tr.txt.zip>; tam hizalama dosyası <https://object.pouta.csc.fi/OPUS-QED/v2.0a/xml/en-tr.xml.gz>; OPUS <https://opus.nlpl.eu>
+- Modeller: <https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2>, <https://huggingface.co/sentence-transformers/LaBSE>
 - Doğal Dil İşleme: Temeller, Modeller ve Yöntemler (ders kitabı, 2026), özellikle Bölüm 3, 4, 16, 17 ve Ek B.
 - Kütüphaneler: scikit-learn, sentence-transformers, sacreBLEU, NumPy, SciPy, Matplotlib, Streamlit.
 
 ## Üretken yapay zekâ kullanımı
 
-Kod, testler ve doküman taslakları üretken bir yapay zekâ aracının desteğiyle hazırlandı. Deneylerin bir kısmı ve hata çözümlemesindeki ilk etiketleme de bu araçla yapıldı. Etiketlerin kontrolü ve rapor metni proje sahibine aittir. Hangi işte hangi aracın kullanıldığı sonuç raporunda ayrıntılı olarak belirtilir.
+Kod, testler ve doküman taslakları üretken bir yapay zekâ aracının desteğiyle hazırlandı. Deneylerin bir kısmı, hata çözümlemesindeki ve 100 çiftlik hizalama kontrolündeki ilk etiketleme de bu araçla yapıldı. Etiketlerin kontrolü, insan değerlendirmesi ve rapor metni proje sahibine aittir. İşlerin tarihli listesi [`docs/rapor_taslagi.md`](docs/rapor_taslagi.md) dosyasında (2.7); hangi işte hangi aracın kullanıldığı sonuç raporunda ayrıntılı olarak belirtilir.
 
 ## Katkılar
 

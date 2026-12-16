@@ -59,6 +59,8 @@ def test_prepare_writes_splits_and_summary(workspace):
     assert summary["hizalama_birimi"] == 60 and summary["video"] == 10
     assert len(summary["kaynak_sha256"]) == 64
     assert summary["video_ayrimi"]["degerlendirme_videosu"] == 1
+    assert summary["paket"] == {"hizalama_birimi": 60, "video": 10, "tumce_en": 60, "tumce_tr": 60,
+                                "birden_cok_tumceli_birim": 0}
 
 
 def test_prepare_is_reproducible(workspace):
@@ -99,13 +101,16 @@ def test_full_workflow(workspace, capsys):
     sample_path = workspace["processed"] / "elle_kontrol.csv"
     with open(sample_path, encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
-    assert len(rows) == 4
+    assert len(rows) == 4 and list(rows[0]) == cli.ALIGNMENT_COLUMNS
     with pytest.raises(SystemExit, match="Etiketlenmemiş"):  # boş etiketler sayılmaz
         cli.main(["sample-summary"])
-    label_column = next(c for c in rows[0] if c.startswith("etiket"))
+    label_column = "etiket (dogru/kismen/yanlis)"
     for row, label in zip(rows, ["dogru", "dogru", "kismen", "yanlis"]):
         row[label_column] = label
+        row["etiketleyen"] = "deneme"
     rows[0]["not"] = "karakter kodlaması bozuk"
+    rows[1]["not"] = "Bozuk karakter kodlaması; HTML artığı da var"  # yönergenin eski yazımı
+    rows[2]["not"] = "TÜRKÇE KARAKTER KULLANILMAMIŞ"
     with open(sample_path, "w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
@@ -114,7 +119,9 @@ def test_full_workflow(workspace, capsys):
     with open(results / "hizalama_kontrolu.csv", encoding="utf-8") as f:
         counts = {r["olcu"]: int(r["sayi"]) for r in csv.DictReader(f)}
     assert counts["etiket_dogru"] == 2 and counts["etiket_yanlis"] == 1
-    assert counts["not_kodlama"] == 1 and counts["toplam"] == 4
+    assert counts["not_kodlama"] == 2 and counts["not_html_artigi"] == 1
+    assert counts["not_turkce_karakter_yok"] == 1 and counts["etiketleyen: deneme"] == 4
+    assert counts["toplam"] == 4
 
     # Etiketlenmiş dosyanın üzerine yazılmaz; yeni örneklem yalnız --force ile çıkar
     with pytest.raises(SystemExit, match="üzerine yazılmadı"):
@@ -175,6 +182,53 @@ def test_suggest_shows_text_without_leftover_dots(workspace, capsys):
     cli.main(["suggest", "handwritten test line with extra dots", "--method", "bm25", "-k", "1"])
     assert "→ Elle yazılmış bu deneme satırı fazladan noktayla biter.\n" in capsys.readouterr().out
     assert read_jsonl(memory_path)[0]["tgt"].endswith("biter. .")
+
+
+def test_human_eval_workflow(workspace):
+    results, artifacts = workspace["results"], workspace["artifacts"]
+    _prepare(workspace)
+    cli.main(["evaluate", "--experiment", "tm", "--methods", "bm25"])
+    with pytest.raises(SystemExit, match="evaluate"):  # bu yöntemin tahmini yok
+        cli.main(["human-eval", "export", "--method", "char_tfidf"])
+
+    cli.main(["human-eval", "export", "--method", "bm25", "-n", "3"])
+    path = artifacts / "insan_degerlendirmesi_bm25.csv"
+    with open(path, encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 3 and list(rows[0]) == cli.HUMAN_COLUMNS  # skor ve chrF gösterilmez
+    with pytest.raises(SystemExit, match="üzerine yazılmadı"):
+        cli.main(["human-eval", "export", "--method", "bm25", "-n", "3"])
+    with pytest.raises(SystemExit, match="Değerlendirilmemiş"):
+        cli.main(["human-eval", "summary", "--method", "bm25"])
+
+    for row, label in zip(rows, ["kullanilabilir", "kismen", "kullanilamaz"]):
+        row[cli.HUMAN_COLUMNS[4]] = label
+        row["degerlendiren"] = "deneme"
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    cli.main(["human-eval", "summary", "--method", "bm25"])
+    with open(results / "insan_degerlendirmesi_bm25.csv", encoding="utf-8") as f:
+        summary = {r["olcu"]: r for r in csv.DictReader(f)}
+    assert summary["etiket_kismen"]["sayi"] == "1" and summary["toplam"]["sayi"] == "3"
+    assert summary["degerlendiren: deneme"]["sayi"] == "3"
+    assert summary["toplam"]["ort_chrf_ilk1"] != ""  # sorgular tahmin dosyasıyla eşleşti
+
+
+def test_human_eval_export_shows_suggestion_as_displayed(workspace):
+    from ceviri_bellegi.data import write_jsonl
+
+    write_jsonl(workspace["artifacts"] / "predictions" / "tm_bm25.jsonl", [
+        {"query": "Our purple kite rises over seven hills.",
+         "suggestions": [{"src": "A purple kite rises over hills. .", "tgt": "Mor uçurtma tepelerin üstünde yükseliyor. .",
+                          "chrf": 40.0}]}])
+    cli.main(["human-eval", "export", "-n", "1"])
+    with open(workspace["artifacts"] / "insan_degerlendirmesi_bm25.csv", encoding="utf-8-sig") as f:
+        row = next(csv.DictReader(f))
+    assert row["sorgu"] == "Our purple kite rises over seven hills."
+    assert row["bellekteki_kaynak"] == "A purple kite rises over hills."
+    assert row["oneri"] == "Mor uçurtma tepelerin üstünde yükseliyor."
 
 
 def test_errors_summary_without_labels_explains(workspace):

@@ -28,7 +28,7 @@ Veri, OPUS QED v2.0a (QCRI Educational Domain / AMARA) paralel derleminin İngil
 
 Ön işlem adımları:
 
-1. Unicode NFC normalleştirmesi uygulanır. Türkçe tarafta büyük/küçük harf dönüşümü dile göre yapılır (I → ı, İ → i) ve boşluklar tek boşluğa indirilir.
+1. Saklanan metinde yalnız boşluklar tek boşluğa indirilir; tümceler başka bir değişiklik yapılmadan kaydedilir. Unicode NFC normalleştirmesi ve dile göre büyük/küçük harf dönüşümü (Türkçede I → ı, İ → i) yalnız iki yerde uygulanır: yinelenen kayıtları bulan anahtarda (adım 5) ve sözcüksel yöntemlerin (BM25, karakter TF-IDF) dizinlemesinde. Yoğun modeller tümceyi olduğu gibi alır.
 2. Boş, yalnız ses betimleyen (`(Müzik)`, `[Alkış]`), çok kısa (<3 sözcük) veya çok uzun (>60 sözcük) satırlar atılır.
 3. Kaynak ile hedefin karakter uzunluğu oranı 2,5'i geçerse çift, olası bir yanlış hizalama olarak atılır.
 4. Çevrilmemiş (kaynakla aynı) satırlar atılır.
@@ -41,7 +41,7 @@ Her adımda atılan satır sayısı `results/veri_ozeti.json` dosyasına yazıl�
 
 | | |
 |---|---|
-| Kaynak | OPUS QED v2.0a, `en-tr` Moses paketi: 482.964 hizalama birimi, 4.836 video. Birimlerin 109.584'ü birden çok tümceyi birleştirir (545.034 İngilizce, 554.640 Türkçe tümce). OPUS sayfası 612.411 tümce gösterir; bu sayı indirilen pakette doğrulanamadı |
+| Kaynak | OPUS QED v2.0a, `en-tr` Moses paketi: 482.964 hizalama birimi, 4.836 video. Birimlerin 109.584'ü birden çok tümceyi birleştirir (545.034 İngilizce, 554.640 Türkçe tümce). OPUS sayfasındaki 612.411, tam hizalama dosyasının bağlantı sayısıdır: 122.763'ü tek dillidir ve çift oluşturmaz, iki taraflı 489.648 bağlantının 482.964'ü Moses paketindedir (README, "Veri ve lisans") |
 | Metin türü | Eğitim videoları ve konuşmaların gönüllü altyazıları (matematik, fen, TED benzeri konuşmalar, bazı dizi/film altyazıları) |
 | Hizalama | Otomatik tümce hizalaması; yanlış hizalanmış çiftler içerir |
 | Lisans | Yalnız araştırma amacıyla kullanım; tüm hakları QCRI'ye ait. Veri depoya eklenmez |
@@ -67,7 +67,7 @@ Yöntem farklarının yüzde 95 güven aralıkları eşleştirilmiş bootstrap i
 
 Hata çözümlemesinde LaBSE'nin Deney 1'de ilk 5'te bulamadığı sorgular [`etiketleme_yonergesi.md`](etiketleme_yonergesi.md) dosyasındaki türlere göre etiketlenir. İlk etiketleme yapay zekâ ile yapıldığı için proje sahibi sorguları bağımsız olarak yeniden etiketler. İki etiketleme arasındaki etiketleyiciler arası uyum (ham uyum ve Cohen'in kappa katsayısı) raporlanır. Matematik içerikli sorgular ayrı bir alt grup olarak incelenir.
 
-Ayrıca Deney 2'de 50 önerinin "kullanılabilir / kısmen / kullanılamaz" diye insan değerlendirmesi planlanıyor.
+Ayrıca Deney 2'de 50 önerinin "kullanılabilir / kısmen / kullanılamaz" diye insan değerlendirmesi planlanıyor. Tablo `python -m ceviri_bellegi human-eval export` ile çıkarılır, ölçüt [`etiketleme_yonergesi.md`](etiketleme_yonergesi.md) dosyasındadır.
 
 ## İş planı (23 Ekim - 22 Aralık 2026)
 

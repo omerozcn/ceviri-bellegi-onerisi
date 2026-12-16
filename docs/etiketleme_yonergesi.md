@@ -1,6 +1,8 @@
-# Etiketleme yönergesi: Deney 1 hata çözümlemesi
+# Etiketleme yönergesi
 
-Bu yönerge, LaBSE'nin Deney 1'de doğru Türkçe karşılığı ilk 5 sonuçta bulamadığı sorguların hangi türe ayrılacağını tanımlar. Etiket adları kararı tek başına belirlemediği için (kitap, 3.7.1) aşağıdaki karar sırası izlenir.
+Bu yönerge üç elle etiketleme işini tanımlar: Deney 1 hata çözümlemesi, 100 rastgele çiftin hizalama kontrolü ve Deney 2'de önerilerin insan değerlendirmesi.
+
+İlk iş için LaBSE'nin Deney 1'de doğru Türkçe karşılığı ilk 5 sonuçta bulamadığı sorgular türlere ayrılır. Etiket adları kararı tek başına belirlemediği için (kitap, 3.7.1) aşağıdaki karar sırası izlenir.
 
 ## Etiketleme birimi ve görünen bilgi
 
@@ -45,4 +47,31 @@ Her satır için sorular sırayla sorulur ve ilk "evet" yanıtı türü belirler
 - `kismen`: Karşılık vardır, ama eksik veya fazladan içerik ya da anlamı değiştiren bir hata (kişi, koşul, sayı) bulunur.
 - `yanlis`: Türkçe tümce başka bir tümcenin çevirisidir ya da ilgisizdir.
 
-Hizalamayı etkilemeyen veri sorunları `not` sütununa yazılır: bozuk karakter kodlaması, Türkçe karakter kullanılmaması, HTML artığı. `etiketleyen` sütunu etiketi kimin verdiğini gösterir. Sayılar `python -m ceviri_bellegi sample-summary` ile `results/hizalama_kontrolu.csv` dosyasına yazılır.
+Hizalamayı etkilemeyen veri sorunları `not` sütununa şu ifadelerle yazılır, çünkü sayım bu ifadeleri arar (büyük/küçük harf fark etmez; aynı hücrede başka açıklama da olabilir):
+
+- `karakter kodlaması bozuk`: ţ, ý, đ gibi yanlış kodlanmış harfler.
+- `Türkçe karakter yok`: ç, ğ, ı, ö, ş, ü yerine c, g, i, o, s, u kullanılmış.
+- `HTML artığı`: `<i>`, `&amp;` gibi biçimlendirme kalıntıları.
+
+`etiketleyen` sütununa etiketi kimin verdiği yazılır (ör. `yapay zekâ (ilk etiketleme)` ya da etiketleyicinin adı); `sample` bu sütunu boş oluşturur. Sayılar `python -m ceviri_bellegi sample-summary` ile `results/hizalama_kontrolu.csv` dosyasına yazılır.
+
+## Deney 2: önerilerin insan değerlendirmesi (50 öneri)
+
+chrF bir önerinin referans çeviriye karakter düzeyinde ne kadar benzediğini ölçer; önerinin çevirmenin işine yarayıp yaramadığını ölçmez. Bu yüzden Deney 2'de rastgele 50 sorgunun ilk önerisini bir insan değerlendirir (kitap, 17.10). Değerlendirmeyi bir insan yapar; yapay zekâ etiketi bu değerlendirmenin yerine geçmez.
+
+`python -m ceviri_bellegi human-eval export` komutu tabloyu `artifacts/insan_degerlendirmesi_<yöntem>.csv` dosyasına yazar (varsayılan yöntem `bm25`, değiştirmek için `--method`). Değerlendiren her satırda şunları görür: İngilizce sorgu (`sorgu`), önerilen Türkçe tümce (`oneri`) ve bu önerinin bellekte eşlendiği İngilizce tümce (`bellekteki_kaynak`). Referans çeviri, yöntemin adı, skor ve chrF gösterilmez. Öneri ve bellekteki kaynak, arayüzde olduğu gibi artık noktaları ("bulalım. .") atılmış olarak yazılır.
+
+Soru şudur: bu sorguyu çeviren biri, öneriyi başlangıç noktası olarak kullanır mı? `degerlendirme` sütununa şu etiketlerden biri yazılır:
+
+- `kullanilabilir`: Öneri az düzeltmeyle sorgunun çevirisi olur. Anlam büyük ölçüde aynıdır; değişmesi gereken birkaç sözcüktür (sayı, ad, terim, çekim eki).
+- `kismen`: Önerinin bir bölümü işe yarar (terim, kalıp, tümce yapısı), ama çevirinin önemli bir kısmı yeniden yazılmalıdır.
+- `kullanilamaz`: Öneri çeviriye yardım etmez: anlamca ilgisizdir, yanıltıcıdır ya da Türkçe değildir.
+
+Kararsız durumlar:
+
+- Öneri bellekteki kaynak tümcenin iyi bir çevirisi olsa bile sorguyla ilgisizse `kullanilamaz` verilir.
+- Bellekteki çift yanlış hizalanmışsa, yani öneri `bellekteki_kaynak` tümcesinin çevirisi değilse, karar yalnız öneri ile sorgu karşılaştırılarak verilir.
+- Yazım ve noktalama hataları, kullanımı zorlaştırmıyorsa etiketi değiştirmez.
+- `kullanilabilir` ile `kismen` arasında kalınırsa ölçüt düzeltme miktarıdır: tümcenin yarısından fazlası yeniden yazılacaksa `kismen` verilir.
+
+`degerlendiren` sütununa değerlendirenin adı yazılır; kararsız kalınan satırların gerekçesi `not` sütununa yazılır. Sayılar `python -m ceviri_bellegi human-eval summary` ile `results/insan_degerlendirmesi_<yöntem>.csv` dosyasına yazılır. Bu dosyada her etiket için önerilerin ortalama chrF değeri de bulunur. Böylece chrF'nin insan kararıyla ne ölçüde uyuştuğu görülür.
