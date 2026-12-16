@@ -13,13 +13,13 @@ Her sorgu bir satırdır ve bir ana tür etiketi alır. Etiketleyici şunları g
 Her satır için sorular sırayla sorulur ve ilk "evet" yanıtı türü belirler. Örnekler bu yönerge için elle yazıldı, veriden alınmadı.
 
 1. Referans Türkçe değil mi, ya da sorgu İngilizce değil mi? → `yanlis_dil`
-   Örnek: sorgu "Let's add the two fractions.", referans "[derlem alıntısı kaldırıldı]"
+   Örnek: sorgu "Let's add the two fractions.", referans "Remember to pause here and try problem fourteen on your own."
 2. Referans sorgunun çevirisi değil mi, yani anlamca ilgisiz, başka bir tümcenin çevirisi mi? → `hizalama_hatasi`
    Örnek: "Now we multiply both sides by three." ↔ "Yarın sabah erkenden yola çıkacağız."
 3. Referans sorgunun yalnız bir kısmını mı çeviriyor, ya da fazladan bir tümce mi taşıyor? Ortak anlam vardır ama sınırlar uyuşmaz. → `kismi_hizalama`
    Örnek: "This is the radius. Now let's find the area." ↔ "Bu yarıçap."
 4. Referans doğru bir çeviri ve modelin ilk önerisi de sorgunun kabul edilebilir bir çevirisi mi? → `birden_cok_dogru`
-   Örnek: sorgu "[derlem alıntısı kaldırıldı]", referans "[derlem alıntısı kaldırıldı]", öneri "Sonucumuzu doğrulayalım."
+   Örnek: sorgu "Let's verify the result we found for the second triangle.", referans "İkinci üçgen için bulduğumuz sonucu doğrulayalım.", öneri "İkinci üçgende bulduğumuz sonucu kontrol edelim."
 5. Referans doğru bir çeviri, modelin ilk önerisi yanlış. → `model_hatasi`
    Serbest çeviri (birim dönüştürme, sayıların yazıyla yazılması, deyimin karşılığıyla çevrilmesi) referansı yanlış yapmaz; bu satırlar da `model_hatasi` alır.
 

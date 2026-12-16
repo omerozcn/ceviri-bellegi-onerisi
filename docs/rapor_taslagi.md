@@ -90,6 +90,7 @@ Başarısız denemeler ve düzeltmeler (raporda nedenleriyle yazılır):
 - README'deki Deney 1 süre sütunu ilk çalıştırmanın sürelerini (model yükleme ve gömme hesabı dahil) gösteriyordu ve sonraki çalıştırmalarla yeniden üretilemiyordu; 16 Ara'da kaldırıldı. Süreler CSV dosyalarındaki `sure_sn` sütunlarındadır.
 - Önerilerdeki artık noktaları ("bulalım. .") temizleyen ilk kural gerçek üç noktaları da bozuyordu; kural daraltıldı (6 Ara). Temizlik yalnız gösterimde yapılır, ölçümler ham metinle hesaplanır.
 - Konu bildirimindeki 612.411 sayısı önce pakette doğrulanamadı; 4 Ara'da OPUS API'si ve tam hizalama dosyası sayılarak açıklandı (2.1).
+- Etiketleme yönergesinin 24 Ekim'deki ilk sürümlerinde derlemden 4 örnek çift alıntılanmıştı; aynı gün elle yazılmış örneklerle değiştirildi. 16 Ara'da depo indirilen paketin bütün satırlarıyla tarandı: elle yazılmış örneklerden ikisi sıradan kalıplar olduğu için derlemde de aynen geçiyordu, bunlar da değiştirildi. Veri testi artık örneklemi değil paketin tamamını tarıyor.
 
 ### 2.4 Deneyler ve sonuçlar
 

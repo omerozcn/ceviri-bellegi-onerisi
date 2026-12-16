@@ -277,7 +277,7 @@ Paketteki sayıları `prepare` komutu `results/veri_ozeti.json` dosyasının `pa
 - Veri: OPUS QED v2.0a, İngilizce-Türkçe Moses paketi <https://object.pouta.csc.fi/OPUS-QED/v2.0a/moses/en-tr.txt.zip>; tam hizalama dosyası <https://object.pouta.csc.fi/OPUS-QED/v2.0a/xml/en-tr.xml.gz>; OPUS <https://opus.nlpl.eu>
 - Modeller: <https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2>, <https://huggingface.co/sentence-transformers/LaBSE>
 - Doğal Dil İşleme: Temeller, Modeller ve Yöntemler (ders kitabı, 2026), özellikle Bölüm 3, 4, 16, 17 ve Ek B.
-- Kütüphaneler: scikit-learn, sentence-transformers, sacreBLEU, NumPy, SciPy, Matplotlib, Streamlit.
+- Kütüphaneler (hepsi açık kaynak; PyPI adları `requirements.txt` dosyasında, deneylerde kullanılan sürümler `results/ortam.json` dosyasında): NumPy, SciPy, scikit-learn, sacreBLEU, Matplotlib, requests, tqdm, sentence-transformers (PyTorch ile), pytest, Streamlit.
 
 ## Üretken yapay zekâ kullanımı
 
