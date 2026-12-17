@@ -77,7 +77,7 @@ Planlanan ve gerçekleşen takvim (iş planı [`proje_tanimi.md`](proje_tanimi.m
 | 3 – 16 Kas: rastgele, BM25, karakter TF-IDF; Deney 1 ve 2 | 23 Eki |
 | 17 – 30 Kas: yoğun erişim modelleri; karşılaştırma tabloları | 23 Eki: MiniLM, LaBSE ve Deney 2b. LaBSE'nin Deney 2b satırları 23–24 Eki'de GPU ile |
 | 1 – 7 Ara: hata çözümlemesi, 50 önerinin insan değerlendirmesi, arayüz ekran görüntüleri | 23 Eki: hata türlerinin ilk etiketlemesi. 24 Eki: ders kitabına ve kurallara göre gözden geçirme, video düzeyinde ayrım, bootstrap, deneylerin yeniden çalıştırılması. 6 Ara: proje temiz bir kopyada baştan çalıştırıldı, arayüz ekran görüntüleri alındı. 16 Ara: insan değerlendirmesi aracı eklendi; değerlendirmenin kendisi yapılmadı |
-| 8 – 20 Ara: raporun yazılması | 4 Ara: depo ders kurallarıyla ve konu bildirimiyle karşılaştırıldı. 16 Ara: eksikler düzeltildi, bu taslak şablona göre düzenlendi. Rapor metni yazılacak |
+| 8 – 20 Ara: raporun yazılması | 4 Ara: depo ders kurallarıyla ve konu bildirimiyle karşılaştırıldı. 16 Ara: eksikler düzeltildi, bu taslak şablona göre düzenlendi. 17 Ara: depo, geçmişi derlem alıntılarından temizlenerek yeni bir özel depoya taşındı. Rapor metni yazılacak |
 | 22 Ara, 23.59: PDF ve GitHub bağlantısının gönderilmesi | |
 
 Kod ve deneylerin büyük kısmı plandan önce, 23–24 Ekim'de yapıldı. İnsan emeği gerektiren adımlar (etiketlerin kontrolü, ikinci etiketleme, insan değerlendirmesi) bekliyor.
@@ -90,7 +90,7 @@ Başarısız denemeler ve düzeltmeler (raporda nedenleriyle yazılır):
 - README'deki Deney 1 süre sütunu ilk çalıştırmanın sürelerini (model yükleme ve gömme hesabı dahil) gösteriyordu ve sonraki çalıştırmalarla yeniden üretilemiyordu; 16 Ara'da kaldırıldı. Süreler CSV dosyalarındaki `sure_sn` sütunlarındadır.
 - Önerilerdeki artık noktaları ("bulalım. .") temizleyen ilk kural gerçek üç noktaları da bozuyordu; kural daraltıldı (6 Ara). Temizlik yalnız gösterimde yapılır, ölçümler ham metinle hesaplanır.
 - Konu bildirimindeki 612.411 sayısı önce pakette doğrulanamadı; 4 Ara'da OPUS API'si ve tam hizalama dosyası sayılarak açıklandı (2.1).
-- Etiketleme yönergesinin 24 Ekim'deki ilk sürümlerinde derlemden 4 örnek çift alıntılanmıştı; aynı gün elle yazılmış örneklerle değiştirildi. 16 Ara'da depo indirilen paketin bütün satırlarıyla tarandı: elle yazılmış örneklerden ikisi sıradan kalıplar olduğu için derlemde de aynen geçiyordu, bunlar da değiştirildi. Veri testi artık örneklemi değil paketin tamamını tarıyor.
+- Etiketleme yönergesinin 24 Ekim'deki ilk sürümlerinde derlemden 4 örnek çift alıntılanmıştı; aynı gün elle yazılmış örneklerle değiştirildi. 16 Ara'da depo indirilen paketin bütün satırlarıyla tarandı: elle yazılmış örneklerden ikisi sıradan kalıplar olduğu için derlemde de aynen geçiyordu, bunlar da değiştirildi. Veri testi artık örneklemi değil paketin tamamını tarıyor. Eski deponun geçmişinde bu alıntılar durduğu için depo 17 Ara'da yeni bir özel depoya (`ceviri-bellegi-onerisi`) taşındı: geçmiş yeniden yazıldı, eski sürümlerde derlem tümcelerinin yerinde "[derlem alıntısı kaldırıldı]" işareti var; commit tarihleri ve mesajları korundu. Değerlendirme için bu depo kullanılır.
 
 ### 2.4 Deneyler ve sonuçlar
 
@@ -144,7 +144,8 @@ Proje tek kişiliktir.
 | 23–24 Eki | Depo iskeleti, kod ve testler, belge taslakları; deneylerin bulut ortamında çalıştırılması; hata çözümlemesinde ve 100 çiftin hizalama kontrolünde ilk etiketleme; ders kitabına ve kurallara göre gözden geçirme |
 | 4 Ara | Deponun ders kuralları, öneri listesi ve konu bildirimiyle karşılaştırılması |
 | 6 Ara | Projenin temiz bir kopyada baştan çalıştırılıp sonuçların karşılaştırılması, arayüz ekran görüntüleri, `sample` için üzerine yazma koruması, önerilerde nokta temizliği |
-| 16 Ara | `etiketleyen` sütunu ve not eşleşmesi, insan değerlendirmesi komutu ve yönergesi, paket sayıları ve 612.411 açıklaması, belge düzeltmeleri, bu taslağın şablona göre düzenlenmesi |
+| 16 Ara | `etiketleyen` sütunu ve not eşleşmesi, insan değerlendirmesi komutu ve yönergesi, paket sayıları ve 612.411 açıklaması, belge düzeltmeleri, bu taslağın şablona göre düzenlenmesi; depo ve geçmişinin indirilen paketin bütün satırlarıyla taranması, veri testinin güçlendirilmesi |
+| 17 Ara | Geçmişin derlem tümcelerinden temizlenmesi ve deponun yeni özel depoya taşınması |
 
 Proje sahibinin yaptıkları: konunun seçimi ve bildirimi, LaBSE bellek boyutu deneyinin GPU ile çalıştırılması; _diğerleri proje sahibi tarafından eklenecek (ör. etiketlerin bağımsız kontrolü, insan değerlendirmesi, rapor metni)_.
 
@@ -168,7 +169,7 @@ Bundan sonra yapılabilecekler (isteğe bağlı): yanlış hizalanmış çiftler
 ## 4. Çıktılar (Yayınlar, sunumlar v.b.)
 
 - Yayın ya da sunum yok; ders sunum istemiyor.
-- GitHub deposu: https://github.com/omerozcn/altyazi-ceviri-bellegi (depo özelse öğretim üyesine okuma erişimi verilir).
+- GitHub deposu: https://github.com/omerozcn/ceviri-bellegi-onerisi (özel depo; öğretim üyesine okuma erişimi verilir).
 - Çeviri belleği öneri sistemi: komut satırı aracı (`suggest` ile tek tümceye 5 öneri) ve Streamlit arayüzü.
 - Sonuç tabloları ve grafikler (`results/`), testler (`tests/`), belgeler (`docs/`).
 - Görsel kanıtlar, her biri kısa açıklamayla: arayüz ekran alıntısı (6 Ara'da alındı), örnek giriş-çıkış (`suggest` çıktısı), sonuç tabloları, grafikler. Ekran alıntısı ve örnek çıktı veri tümceleri içerdiği için depoya konmaz, yalnız rapora eklenir.
