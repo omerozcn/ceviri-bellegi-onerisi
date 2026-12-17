@@ -12,3 +12,8 @@ htmlcov/
 venv/
 .ipynb_checkpoints/
 .DS_Store
+
+# Ders kitabı, ders belgeleri ve hocaya giden e-posta depoya konmaz
+# (kitabı paylaşma hakkı yok; rapor PDF'i e-postayla gönderilir)
+*.pdf
+mail.txt
