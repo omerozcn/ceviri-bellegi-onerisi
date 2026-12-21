@@ -35,7 +35,7 @@ Parantez içinde, maddenin bu taslaktaki bölümü.
 |---|---|
 | PROJENİN KONUSU | Eski çeviriden uygun tümce önerme (öneri 06): İngilizce eğitim videosu altyazıları için Türkçe çeviri belleğinde benzer tümce erişimi |
 | PROJE YÜRÜTÜCÜSÜNÜN ADI | Ömer Özcan |
-| DANIŞMANIN ADI | _doldurulacak_ |
+| DANIŞMANIN ADI | _PDF'te yazılı_ |
 | PROJE BAŞLANGIÇ VE BİTİŞ TARİHLERİ | 23 Ekim 2026 – 22 Aralık 2026 |
 
 Öğrenci numarası depoda tutulmaz (24 Ekim'de kaldırıldı); gerekiyorsa yalnız PDF'e yazılır.
@@ -75,11 +75,11 @@ Planlanan ve gerçekleşen takvim (iş planı [`proje_tanimi.md`](proje_tanimi.m
 
 | İş planı | Gerçekleşen |
 |---|---|
-| 23 Eki – 2 Kas: veri indirme, ön işlem, 100 çiftin elle etiketlenmesi | 23 Eki: depo iskeleti, indirme, ön işlem, gerçek veriyle ilk çalıştırma. 24 Eki: 100 çiftin ilk etiketlemesi (yapay zekâ); proje sahibinin kontrolü bekliyor |
+| 23 Eki – 2 Kas: veri indirme, ön işlem, 100 çiftin elle etiketlenmesi | 23 Eki: depo iskeleti, indirme, ön işlem, gerçek veriyle ilk çalıştırma. 24 Eki: 100 çiftin ilk etiketlemesi (yapay zekâ); proje sahibi kontrol etmedi |
 | 3 – 16 Kas: rastgele, BM25, karakter TF-IDF; Deney 1 ve 2 | 23 Eki |
 | 17 – 30 Kas: yoğun erişim modelleri; karşılaştırma tabloları | 23 Eki: MiniLM, LaBSE ve Deney 2b. LaBSE'nin Deney 2b satırları 23–24 Eki'de GPU ile |
-| 1 – 7 Ara: hata çözümlemesi, 50 önerinin insan değerlendirmesi, arayüz ekran görüntüleri | 23 Eki: hata türlerinin ilk etiketlemesi. 24 Eki: ders kitabına ve kurallara göre gözden geçirme, video düzeyinde ayrım, bootstrap, deneylerin yeniden çalıştırılması. 6 Ara: proje temiz bir kopyada baştan çalıştırıldı, arayüz ekran görüntüleri alındı. 16 Ara: insan değerlendirmesi aracı eklendi; değerlendirmenin kendisi yapılmadı |
-| 8 – 20 Ara: raporun yazılması | 4 Ara: depo ders kurallarıyla ve konu bildirimiyle karşılaştırıldı. 16 Ara: eksikler düzeltildi, bu taslak şablona göre düzenlendi. 17 Ara: depo, geçmişi derlem alıntılarından temizlenerek yeni bir özel depoya taşındı. Rapor metni yazılacak |
+| 1 – 7 Ara: hata çözümlemesi, 50 önerinin insan değerlendirmesi, arayüz ekran görüntüleri | 23 Eki: hata türlerinin ilk etiketlemesi. 24 Eki: ders kitabına ve kurallara göre gözden geçirme, video düzeyinde ayrım, bootstrap, deneylerin yeniden çalıştırılması. 6 Ara: proje temiz bir kopyada baştan çalıştırıldı, arayüz ekran görüntüleri alındı. 16 Ara: insan değerlendirmesi aracı eklendi; değerlendirme 22 Ara'da yapıldı |
+| 8 – 20 Ara: raporun yazılması | 4 Ara: depo ders kurallarıyla ve konu bildirimiyle karşılaştırıldı. 16 Ara: eksikler düzeltildi, bu taslak şablona göre düzenlendi. 17 Ara: depo, geçmişi derlem alıntılarından temizlenerek yeni bir özel depoya taşındı. 21–22 Ara: rapor yazıldı, depo herkese açıldı |
 | 22 Ara, 23.59: PDF ve GitHub bağlantısının gönderilmesi | |
 
 Kod ve deneylerin büyük kısmı plandan önce, 23–24 Ekim'de yapıldı. 79 hata etiketinin kontrolü ve insan değerlendirmesi 21–22 Aralık'ta yapıldı; bağımsız ikinci etiketleme yapılmadı.
@@ -183,7 +183,7 @@ Projeye bütçe ayrılmadı ve harcama yapılmadı. Veri, ön eğitimli modeller
 
 ## Kaynaklar
 
-README'deki "Kaynaklar" listesi bağlantılarıyla rapora aktarılır. Ders kitabının yazarı ve yayınevi eklenecek.
+README'deki "Kaynaklar" listesi bağlantılarıyla rapora aktarılır. Ders kitabının PDF'inde yazar ve yayınevi yazmadığı için kitap yazarsız gösterildi.
 
 ## İmza ve tarih
 

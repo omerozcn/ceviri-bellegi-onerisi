@@ -107,6 +107,7 @@ python -m ceviri_bellegi errors agreement
 
 # Deney 2'de ilk önerilerin insan değerlendirmesi: rastgele 50 öneri → artifacts/insan_degerlendirmesi_*.csv
 # "degerlendirme" sütununu docs/etiketleme_yonergesi.md'ye göre doldur → say (results/insan_degerlendirmesi_*.csv)
+# (varsayılan yöntem bm25; raporlanan değerlendirme: --method dense:sentence-transformers/LaBSE --seed 42)
 python -m ceviri_bellegi human-eval export
 python -m ceviri_bellegi human-eval summary
 
@@ -281,7 +282,7 @@ Görülmemiş videolarda sözcüksel yöntemlerin değeri düşüyor (BM25 16,75
 
 ## Veri ve lisans
 
-QED derlemi OPUS üzerinden dağıtılır. İndirilen paketteki LICENSE dosyasına göre derlem Qatar Computing Research Institute'a aittir ("All rights reserved") ve yalnız araştırma amacıyla kullanılabilir. Bu yüzden veri ve veriden alınmış tümceler (tahmin dosyaları, hata örnekleri) depoya eklenmez; `download` komutu veriyi doğrudan OPUS'tan indirir. Depoda kod, ölçüm tabloları ve grafikler bulunur. Raporda yalnız hata çözümlemesi için kısa tümce örnekleri alıntılanır.
+QED derlemi OPUS üzerinden dağıtılır. İndirilen paketteki LICENSE dosyasına göre derlem Qatar Computing Research Institute'a aittir ("All rights reserved") ve yalnız araştırma amacıyla kullanılabilir. Bu yüzden veri ve veriden alınmış tümceler (tahmin dosyaları, hata örnekleri) depoya eklenmez; `download` komutu veriyi doğrudan OPUS'tan indirir. Depoda kod, ölçüm tabloları ve grafikler bulunur. Raporda yalnız hata çözümlemesi, örnek giriş-çıkışlar ve arayüz görüntüsü için kısa tümceler alıntılanır.
 
 OPUS sayfasında İngilizce-Türkçe QED için görünen 612.411, tam hizalama dosyasındaki (`xml/en-tr.xml.gz`, 5.272 video) bağlantı sayısıdır. Bu bağlantıların 489.648'i iki dilde de tümce içerir; 81.807'si yalnız İngilizce, 40.956'sı yalnız Türkçe tümce içerdiği için çeviri çifti oluşturmaz. OPUS API'si Moses paketi için 482.964 bağlantı bildirir. Bu çalışma Moses paketini kullanır: 4.836 videoda 482.964 hizalama birimi, 545.034 İngilizce ve 554.640 Türkçe tümce; 109.584 birim birden çok tümceyi birleştirir. Tam dosyadaki iki taraflı bağlantıların 6.684'ü pakette yok: 5.592'si pakete hiç girmemiş 261 videoya, 1.092'si paketteki 825 videoya ait. Paket, tam dosyada olmayan bir bağlantı eklemez.
 
