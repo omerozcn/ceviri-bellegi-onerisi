@@ -1,5 +1,7 @@
 # Sonuç raporu taslağı
 
+> **Not (22 Aralık 2026):** Rapor tamamlandı ve PDF olarak e-postayla teslim ediliyor. Bu dosya hazırlık notlarıdır; rapor ile fark varsa rapor geçerlidir.
+
 > Rapor TÜBİTAK 2209-A Sonuç Raporu Formatıyla PDF olarak teslim edilir; son gün 22 Aralık 2026, 23.59. PDF ve çalışan GitHub bağlantısı dersin öğretim üyesine e-postayla gönderilir. Aşağıdaki bölümler şablonun başlıklarını aynı sırayla izler. Her başlığın altında ders kurallarının o bölümde istediği içerik ve depodaki kaynağı var; rapor metnini proje sahibi yazar. Terimler için [`terimler.md`](terimler.md) dosyasına bakın; parantez içindeki numaralar ders kitabının bölümleridir.
 
 ## Kontrol listesi (ders kuralları)
@@ -80,7 +82,7 @@ Planlanan ve gerçekleşen takvim (iş planı [`proje_tanimi.md`](proje_tanimi.m
 | 8 – 20 Ara: raporun yazılması | 4 Ara: depo ders kurallarıyla ve konu bildirimiyle karşılaştırıldı. 16 Ara: eksikler düzeltildi, bu taslak şablona göre düzenlendi. 17 Ara: depo, geçmişi derlem alıntılarından temizlenerek yeni bir özel depoya taşındı. Rapor metni yazılacak |
 | 22 Ara, 23.59: PDF ve GitHub bağlantısının gönderilmesi | |
 
-Kod ve deneylerin büyük kısmı plandan önce, 23–24 Ekim'de yapıldı. İnsan emeği gerektiren adımlar (etiketlerin kontrolü, ikinci etiketleme, insan değerlendirmesi) bekliyor.
+Kod ve deneylerin büyük kısmı plandan önce, 23–24 Ekim'de yapıldı. 79 hata etiketinin kontrolü ve insan değerlendirmesi 21–22 Aralık'ta yapıldı; bağımsız ikinci etiketleme yapılmadı.
 
 Başarısız denemeler ve düzeltmeler (raporda nedenleriyle yazılır):
 
@@ -108,26 +110,26 @@ Başarısız denemeler ve düzeltmeler (raporda nedenleriyle yazılır):
 - Baskın neden yanlış referans etiketi (4.7.3): 32 yanlış hizalanmış çift ve 11 yanlış dil, toplam 43/79. Bu sorgularda hiçbir yöntem referansı bulamaz; ölçülen Recall@5 modelin başarısını olduğundan düşük gösterebilir.
 - Matematik içerikli sorgular alt grubu (21/79; 4.7.3); örnek sayısının küçük olduğu belirtilir.
 - Hata örnekleri `artifacts/ornekler.md` ve etiket dosyasından kısa alıntılarla verilir; veri lisansı nedeniyle depoya eklenmez.
-- İlk etiketleme yapay zekâ ile yapıldı. Proje sahibinin bağımsız etiketlemesiyle ham uyum ve Cohen'in kappa katsayısı hesaplanır (`errors blind`, `errors agreement`; 3.7.2, 3.9, 17.9.3); sonuç `results/etiket_uyumu.csv` dosyasına yazılır. Henüz yapılmadı.
+- İlk etiketleme yapay zekâ ile yapıldı. Proje sahibinin bağımsız etiketlemesiyle ham uyum ve Cohen'in kappa katsayısı hesaplanır (`errors blind`, `errors agreement`; 3.7.2, 3.9, 17.9.3); sonuç `results/etiket_uyumu.csv` dosyasına yazılır. Bağımsız etiketleme yapılmadı; proje sahibi 79 etiketi yapay zekânın etiketlerini görerek kontrol etti ve değişiklik yapmadı.
 - Yöntem farklarının eşleştirilmiş bootstrap (4.8.4) güven aralıkları (`results/bootstrap.csv`); yeniden örnekleme birimi videodur. Aralığı sıfırı kapsayan farklar için "fark gösterilemedi" denir.
 - Tümce düzeyinde ve video düzeyinde ayrımın karşılaştırılması (Deney 2c; 4.3.3, 17.6.1).
-- Deney 2'de 50 önerinin insan değerlendirmesi (17.10): komut ve ölçüt hazır (`human-eval export`, `human-eval summary`; [`etiketleme_yonergesi.md`](etiketleme_yonergesi.md)). Değerlendirmeyi proje sahibi yapar; yapay zekâ etiketi bunun yerine geçmez. Sonuç `results/insan_degerlendirmesi_bm25.csv` dosyasına yazılır ve her etiketin ortalama chrF'i otomatik ölçütle karşılaştırılır. Henüz yapılmadı.
+- Deney 2'de 50 önerinin insan değerlendirmesi (17.10): komut ve ölçüt hazır (`human-eval export`, `human-eval summary`; [`etiketleme_yonergesi.md`](etiketleme_yonergesi.md)). Proje sahibi LaBSE'nin 50 önerisini değerlendirdi: 1 kullanılabilir, 2 kısmen, 47 kullanılamaz (`results/insan_degerlendirmesi_dense_sentence-transformers_LaBSE.csv`).
 
 ### 2.6 Planlanan ve yapılan
 
 | Planlanan | Durum | Not |
 |---|---|---|
 | Veri indirme ve ön işlem | Yapıldı | 387.970 çift kaldı |
-| 100 çiftin elle etiketlenmesi | İlk etiketleme yapıldı | Yapay zekâ ile etiketlendi: 80 doğru, 20 kısmen, 0 yanlış. Proje sahibinin kontrolü yapılacak |
+| 100 çiftin elle etiketlenmesi | İlk etiketleme yapıldı | Yapay zekâ ile etiketlendi: 80 doğru, 20 kısmen, 0 yanlış. Proje sahibi kontrol etmedi |
 | Başvuru ve sözcüksel yöntemler, Deney 1 ve 2 | Yapıldı | |
 | Yoğun erişim (MiniLM, LaBSE), Deney 1 ve 2 | Yapıldı | |
 | Bellek boyutu deneyi (Deney 2b) | Yapıldı | LaBSE bulut ortamında CPU'da 2 saatlik sınıra takıldı, proje sahibinin bilgisayarında GPU ile tamamlandı |
-| Hata çözümlemesi (79 sorgu) | İlk etiketleme yapıldı | Bağımsız ikinci etiketleme ve uyum hesabı yapılacak |
-| Deney 2'de 50 önerinin insan değerlendirmesi | Araç hazır | Değerlendirme yapılacak (`human-eval`) |
+| Hata çözümlemesi (79 sorgu) | Yapıldı | Yapay zekâ etiketledi, proje sahibi 79'unu kontrol etti; bağımsız ikinci etiketleme ve uyum hesabı yapılmadı |
+| Deney 2'de 50 önerinin insan değerlendirmesi | Yapıldı | LaBSE, 20 bin bellek: 1 kullanılabilir, 2 kısmen, 47 kullanılamaz |
 | Arayüz ekran görüntüleri | Yapıldı | 6 Ara; veri tümceleri içerdiği için depoya eklenmez, rapora konur |
 | Eşleştirilmiş bootstrap | Yapıldı | Video birimiyle; bellek boyutu deneyi için yapılmadı (sorgu başına sonuç saklanmıyor) |
 | Belge (video) düzeyinde ayrım | Yapıldı (ek deney) | Deney 2c, 20 bin bellek; ana deneyler tümce düzeyinde kaldı |
-| Rapor | Yazılıyor | Bu taslak |
+| Rapor | Yapıldı | PDF, e-postayla teslim |
 
 ### 2.7 Katkılar ve üretken yapay zekâ kullanımı
 
@@ -135,7 +137,7 @@ Proje tek kişiliktir.
 
 | Üye | Katkı |
 |---|---|
-| Ömer Özcan | _proje sahibi dolduracak_ |
+| Ömer Özcan | README'deki "Katkılar" bölümünde |
 
 Üretken yapay zekâ kullanılan işler (raporda aracın adı ve sürümü yazılır):
 
@@ -146,8 +148,9 @@ Proje tek kişiliktir.
 | 6 Ara | Projenin temiz bir kopyada baştan çalıştırılıp sonuçların karşılaştırılması, arayüz ekran görüntüleri, `sample` için üzerine yazma koruması, önerilerde nokta temizliği |
 | 16 Ara | `etiketleyen` sütunu ve not eşleşmesi, insan değerlendirmesi komutu ve yönergesi, paket sayıları ve 612.411 açıklaması, belge düzeltmeleri, bu taslağın şablona göre düzenlenmesi; depo ve geçmişinin indirilen paketin bütün satırlarıyla taranması, veri testinin güçlendirilmesi |
 | 17 Ara | Geçmişin derlem tümcelerinden temizlenmesi ve deponun yeni özel depoya taşınması |
+| 21–22 Ara | Tekrarlanabilirlik kontrolleri ve testi, kaynakçanın doğrulanması, rapor taslağı ve LaTeX dizgisi |
 
-Proje sahibinin yaptıkları: konunun seçimi ve bildirimi, LaBSE bellek boyutu deneyinin GPU ile çalıştırılması; _diğerleri proje sahibi tarafından eklenecek (ör. etiketlerin bağımsız kontrolü, insan değerlendirmesi, rapor metni)_.
+Proje sahibinin yaptıkları: konunun seçimi ve bildirimi, LaBSE bellek boyutu deneyinin GPU ile çalıştırılması; 79 hata etiketinin kontrolü, 50 önerinin insan değerlendirmesi.
 
 ## 3. Sonuç
 
@@ -169,7 +172,7 @@ Bundan sonra yapılabilecekler (isteğe bağlı): yanlış hizalanmış çiftler
 ## 4. Çıktılar (Yayınlar, sunumlar v.b.)
 
 - Yayın ya da sunum yok; ders sunum istemiyor.
-- GitHub deposu: https://github.com/omerozcn/ceviri-bellegi-onerisi (özel depo; öğretim üyesine okuma erişimi verilir).
+- GitHub deposu: https://github.com/omerozcn/ceviri-bellegi-onerisi (22 Aralık'ta herkese açıldı).
 - Çeviri belleği öneri sistemi: komut satırı aracı (`suggest` ile tek tümceye 5 öneri) ve Streamlit arayüzü.
 - Sonuç tabloları ve grafikler (`results/`), testler (`tests/`), belgeler (`docs/`).
 - Görsel kanıtlar, her biri kısa açıklamayla: arayüz ekran alıntısı (6 Ara'da alındı), örnek giriş-çıkış (`suggest` çıktısı), sonuç tabloları, grafikler. Ekran alıntısı ve örnek çıktı veri tümceleri içerdiği için depoya konmaz, yalnız rapora eklenir.

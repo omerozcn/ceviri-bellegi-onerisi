@@ -67,7 +67,7 @@ Yöntem farklarının yüzde 95 güven aralıkları eşleştirilmiş bootstrap i
 
 Hata çözümlemesinde LaBSE'nin Deney 1'de ilk 5'te bulamadığı sorgular [`etiketleme_yonergesi.md`](etiketleme_yonergesi.md) dosyasındaki türlere göre etiketlenir. İlk etiketleme yapay zekâ ile yapıldığı için proje sahibi sorguları bağımsız olarak yeniden etiketler. İki etiketleme arasındaki etiketleyiciler arası uyum (ham uyum ve Cohen'in kappa katsayısı) raporlanır. Matematik içerikli sorgular ayrı bir alt grup olarak incelenir.
 
-Ayrıca Deney 2'de 50 önerinin "kullanılabilir / kısmen / kullanılamaz" diye insan değerlendirmesi planlanıyor. Tablo `python -m ceviri_bellegi human-eval export` ile çıkarılır, ölçüt [`etiketleme_yonergesi.md`](etiketleme_yonergesi.md) dosyasındadır.
+Ayrıca Deney 2'de LaBSE'nin rastgele 50 önerisi "kullanılabilir / kısmen / kullanılamaz" diye bir insan tarafından değerlendirildi (sonuç README'de). Tablo `python -m ceviri_bellegi human-eval export` ile çıkarılır, ölçüt [`etiketleme_yonergesi.md`](etiketleme_yonergesi.md) dosyasındadır.
 
 ## İş planı (23 Ekim - 22 Aralık 2026)
 

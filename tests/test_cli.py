@@ -3,6 +3,7 @@ derlemle ve geçici dizinlerde, README'deki sırayla çalıştırılır."""
 
 import csv
 import json
+import shutil
 
 import pytest
 
@@ -68,6 +69,27 @@ def test_prepare_is_reproducible(workspace):
     first = (workspace["processed"] / "test.jsonl").read_text(encoding="utf-8")
     _prepare(workspace)
     assert (workspace["processed"] / "test.jsonl").read_text(encoding="utf-8") == first
+
+
+def test_full_run_is_deterministic(workspace):
+    """Sıfırdan iki çalıştırma aynı tahminleri, ölçümleri ve güven aralıklarını verir (süreler hariç)."""
+    def run():
+        for name in ("processed", "artifacts", "results"):
+            shutil.rmtree(workspace[name], ignore_errors=True)
+        _prepare(workspace)
+        cli.main(["evaluate", "--experiment", "all", "--methods", FAST])
+        cli.main(["significance", "--methods", FAST, "--resamples", "100"])
+        predictions = {p.name: p.read_bytes() for p in (workspace["artifacts"] / "predictions").iterdir()}
+        metrics = {}
+        for path in workspace["results"].glob("*.csv"):
+            with open(path, encoding="utf-8") as f:
+                metrics[path.name] = [{k: v for k, v in row.items() if k != "sure_sn"} for row in csv.DictReader(f)]
+        return predictions, metrics
+
+    first = run()
+    assert len(first[0]) == 9 and set(first[1]) == {"xling_metrics.csv", "tm_metrics.csv",
+                                                    "tm_video_metrics.csv", "bootstrap.csv"}
+    assert run() == first
 
 
 def test_full_workflow(workspace, capsys):

@@ -218,9 +218,34 @@ Yüzde 95 güven aralığı, video birimiyle 2.000 yeniden örnekleme. Bütün y
 | 2c (chrF) | LaBSE − BM25 | +0,61 | [−0,01, +1,26] |
 | 2c (chrF) | MiniLM − Karakter TF-IDF | +1,41 | [+0,89, +1,97] |
 
+### Tekrarlanabilirlik
+
+Aynı veri ve ayarlarla sistem aynı sonucu verir. Veri ayrımı, rastgele sıralama ve bootstrap sabit tohum kullanır, eşit skorda küçük kayıt numarası önce gelir. 21-22 Aralık 2026'daki kontroller:
+
+| Kontrol | Sonuç |
+|---|---|
+| Aynı bilgisayarda sıfırdan iki çalıştırma: 5 veri dosyası, 15 tahmin dosyası, güven aralıkları | Bayt bayt aynı |
+| Ekim (Linux, bulut) ve Aralık (Windows, daha yeni kütüphaneler): Deney 1, 2, 2c ölçümleri ve güven aralıkları | Aynı |
+| LaBSE ekran kartında ve işlemcide: Deney 2'deki 1.000 sorgunun ilk 5 önerisi | 1.000/1.000 aynı, aynı sırada |
+| Bellek boyutu deneyi: rastgele, BM25 ve karakter TF-IDF'in 15 sonucu | Aynı |
+
+Yalnız çalışma süreleri değişir. Farklı donanımda vektör bileşenleri en çok 2,5 × 10⁻⁷ oynar; bu, sıralamayı değiştirmedi. Bellek boyutu deneyinin yoğun yöntemleri baştan çalıştırılmadı. Kullanılan model sürümleri (Hugging Face commit): LaBSE `836121a`, MiniLM `e8f8c21`. `tests/test_cli.py` içindeki `test_full_run_is_deterministic`, sentetik derlemde iki tam çalıştırmayı karşılaştırır.
+
+### Önerilerin insan değerlendirmesi
+
+Deney 2'de LaBSE'nin 1.000 ilk önerisinden rastgele 50'sini (`human-eval export --method dense:sentence-transformers/LaBSE --seed 42`) proje sahibi değerlendirdi; skor, chrF ve referans çeviri gösterilmedi.
+
+| Değerlendirme | Sayı | Oran | Ortalama chrF |
+|---|---|---|---|
+| Kullanılabilir | 1 | %2 | 60,48 |
+| Kısmen | 2 | %4 | 19,91 |
+| Kullanılamaz | 47 | %94 (%95 güven aralığı %84-98) | 14,53 |
+
+20 bin çiftlik bellekte önerilerin çoğu çevirmenin işine yaramıyor. Bu, benzerlik oranı 0,7'yi geçen sorguların LaBSE'de yalnız %1,8 olmasıyla uyumlu. Değerlendiren tek kişidir ve daha büyük bellekler değerlendirilmedi. Sayılar `results/insan_degerlendirmesi_dense_sentence-transformers_LaBSE.csv` dosyasında.
+
 ### Deney 1 hata çözümlemesi
 
-LaBSE'nin referansı ilk 5'te bulamadığı 79 sorgu incelendi. Türler [`docs/etiketleme_yonergesi.md`](docs/etiketleme_yonergesi.md) dosyasında tanımlı. İlk etiketleme üretken bir yapay zekâ aracıyla yapıldı; proje sahibinin bağımsız etiketlemesi ve iki etiketleme arasındaki uyum henüz raporlanmadı.
+LaBSE'nin referansı ilk 5'te bulamadığı 79 sorgu incelendi. Türler [`docs/etiketleme_yonergesi.md`](docs/etiketleme_yonergesi.md) dosyasında tanımlı. Etiketleme üretken bir yapay zekâ aracıyla yapıldı; proje sahibi 79 etiketin tamamını kontrol etti ve değişiklik yapmadı. Bağımsız ikinci etiketleme yapılmadığı için uyum katsayısı hesaplanmadı.
 
 | Tür | Sayı | Oran |
 |---|---|---|
@@ -232,7 +257,7 @@ LaBSE'nin referansı ilk 5'te bulamadığı 79 sorgu incelendi. Türler [`docs/e
 
 ### Hizalama kontrolü
 
-Bellekten rastgele seçilen 100 çift, [`docs/etiketleme_yonergesi.md`](docs/etiketleme_yonergesi.md) dosyasındaki ölçüte göre etiketlendi. Bu etiketleme de üretken bir yapay zekâ aracıyla yapıldı ve henüz proje sahibi tarafından kontrol edilmedi.
+Bellekten rastgele seçilen 100 çift, [`docs/etiketleme_yonergesi.md`](docs/etiketleme_yonergesi.md) dosyasındaki ölçüte göre etiketlendi. Bu etiketleme de üretken bir yapay zekâ aracıyla yapıldı ve proje sahibi tarafından kontrol edilmedi.
 
 | Etiket | Sayı |
 |---|---|
@@ -244,11 +269,9 @@ Hizalamayı etkilemeyen sorunlar: 4 çiftte bozuk karakter kodlaması (ţ, ý, �
 
 ### Gözlemler
 
-Bu gözlemler elle etiketleme kontrol edildikten sonra kesinleşecek.
-
 Deney 1'de yoğun erişim sözcüksel erişimden çok daha iyi: Recall@5 LaBSE'de 0,921, karakter TF-IDF'te 0,113. LaBSE'nin MiniLM'den iyi olduğu da güven aralığıyla destekleniyor.
 
-LaBSE'nin hatalarının yarısından fazlası (43/79) yanlış referans etiketinden geliyor. Bu sorgularda paralel derlemdeki çift yanlış hizalanmış ya da hedef tümce Türkçe değil, dolayısıyla hiçbir yöntem referansı bulamaz. Ölçülen Recall@5 bu yüzden modelin gerçek başarısını olduğundan düşük gösterebilir. Rastgele 100 çiftte hiç yanlış hizalanmış çift çıkmaması, bu çiftlerin verinin genelinde seyrek olduğunu (100'de 0; yaklaşık üst sınır %3) ama modelin hataları arasında yoğunlaştığını gösteriyor.
+LaBSE'nin hatalarının yarısından fazlası (43/79) yanlış referans etiketinden geliyor. Bu sorgularda paralel derlemdeki çift yanlış hizalanmış ya da hedef tümce Türkçe değil, dolayısıyla hiçbir yöntem referansı bulamaz. Ölçülen Recall@5 bu yüzden modelin gerçek başarısını olduğundan düşük gösterebilir. Sorgular bellekten rastgele seçildiği için bu 43 sorgu, verideki yanlış karşılık oranı hakkında da bilgi verir: en az %4,3 (43/1.000; %95 güven aralığı %3,2-5,7). Rastgele 100 çiftlik hizalama kontrolünde ise hiç yanlış çift çıkmadı; gerçek oran %4,3 olsaydı bunun olasılığı yaklaşık %1 olurdu. Fark rastlantı olabilir ya da iki etiketlemede "yanlış" ile "kısmen" sınırı aynı çekilmemiş olabilir. Kesin yanıt için insan etiketlemesi gerekir.
 
 Deney 2'de, yani aynı dildeki erişimde, BM25 ile LaBSE arasında bu veride ayırt edilebilir bir fark gösterilemedi; güven aralığı sıfırı kapsıyor. İkisi de MiniLM'den ve karakter TF-IDF'ten iyi.
 
@@ -269,10 +292,12 @@ Paketteki sayıları `prepare` komutu `results/veri_ozeti.json` dosyasının `pa
 - A. Abdelali, F. Guzmán, H. Sajjad, S. Vogel. *The AMARA Corpus: Building Parallel Language Resources for the Educational Domain.* LREC 2014. (QED) <https://aclanthology.org/L14-1675/>
 - J. Tiedemann. *Parallel Data, Tools and Interfaces in OPUS.* LREC 2012. <https://aclanthology.org/L12-1246/>
 - S. Robertson, H. Zaragoza. *The Probabilistic Relevance Framework: BM25 and Beyond.* Foundations and Trends in Information Retrieval, 2009. <https://doi.org/10.1561/1500000019>
+- G. Salton, C. Buckley. *Term-weighting approaches in automatic text retrieval.* Information Processing & Management, 1988. (TF-IDF) <https://doi.org/10.1016/0306-4573(88)90021-0>
 - N. Reimers, I. Gurevych. *Making Monolingual Sentence Embeddings Multilingual using Knowledge Distillation.* EMNLP 2020. (paraphrase-multilingual-MiniLM-L12-v2) <https://aclanthology.org/2020.emnlp-main.365/>
 - F. Feng, Y. Yang, D. Cer, N. Arivazhagan, W. Wang. *Language-agnostic BERT Sentence Embedding.* ACL 2022. (LaBSE) <https://aclanthology.org/2022.acl-long.62/>
 - M. Popović. *chrF: character n-gram F-score for automatic MT evaluation.* WMT 2015. <https://aclanthology.org/W15-3049/>
 - M. Post. *A Call for Clarity in Reporting BLEU Scores.* WMT 2018. (sacreBLEU) <https://aclanthology.org/W18-6319/>
+- P. Koehn. *Statistical Significance Tests for Machine Translation Evaluation.* EMNLP 2004. (eşleştirilmiş bootstrap) <https://aclanthology.org/W04-3250/>
 - N. Reimers, I. Gurevych. *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks.* EMNLP 2019. <https://aclanthology.org/D19-1410/>
 - Veri: OPUS QED v2.0a, İngilizce-Türkçe Moses paketi <https://object.pouta.csc.fi/OPUS-QED/v2.0a/moses/en-tr.txt.zip>; tam hizalama dosyası <https://object.pouta.csc.fi/OPUS-QED/v2.0a/xml/en-tr.xml.gz>; OPUS <https://opus.nlpl.eu>
 - Modeller: <https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2>, <https://huggingface.co/sentence-transformers/LaBSE>
@@ -281,10 +306,12 @@ Paketteki sayıları `prepare` komutu `results/veri_ozeti.json` dosyasının `pa
 
 ## Üretken yapay zekâ kullanımı
 
-Kod, testler ve doküman taslakları üretken bir yapay zekâ aracının desteğiyle hazırlandı. Deneylerin bir kısmı, hata çözümlemesindeki ve 100 çiftlik hizalama kontrolündeki ilk etiketleme de bu araçla yapıldı. Etiketlerin kontrolü, insan değerlendirmesi ve rapor metni proje sahibine aittir. İşlerin tarihli listesi [`docs/rapor_taslagi.md`](docs/rapor_taslagi.md) dosyasında (2.7); hangi işte hangi aracın kullanıldığı sonuç raporunda ayrıntılı olarak belirtilir.
+Kod, testler ve doküman taslakları üretken bir yapay zekâ aracının desteğiyle hazırlandı. Deneylerin bir kısmı, hata çözümlemesindeki ve 100 çiftlik hizalama kontrolündeki ilk etiketleme de bu araçla yapıldı. Sonuç raporunun taslağı da bu destekle yazıldı. 79 hata etiketinin kontrolü ve 50 önerinin insan değerlendirmesi proje sahibine aittir. İşlerin tarihli listesi [`docs/rapor_taslagi.md`](docs/rapor_taslagi.md) dosyasında (2.7); hangi işte hangi aracın kullanıldığı sonuç raporunda ayrıntılı olarak belirtilir.
 
 ## Katkılar
 
-| Ad Soyad | Öğrenci no | Katkı |
-|---|---|---|
-| _doldurulacak_ | | |
+Proje tek kişiliktir.
+
+| Ad Soyad | Katkı |
+|---|---|
+| Ömer Özcan | Proje fikri ve konu seçimi, kapsam ve değerlendirme planı (konu bildirimi), LaBSE bellek boyutu deneyinin kendi bilgisayarında GPU ile çalıştırılması, 79 hata etiketinin kontrolü, 50 önerinin değerlendirilmesi, yapay zekâ destekli sürecin yönetimi |
